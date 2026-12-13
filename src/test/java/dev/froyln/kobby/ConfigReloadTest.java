@@ -39,4 +39,20 @@ public class ConfigReloadTest {
         assertTrue(mod.enabled);
         assertEquals(16, mod.cacheRenderDistance);
     }
+
+    @Test public void loaderValidatesBeforeMutatingLiveSettings() {
+        com.google.gson.GsonBuilder builder = new com.google.gson.GsonBuilder();
+        mod.setupGsonSerialiser(builder);
+        com.google.gson.Gson loader = builder.create();
+        try {
+            loader.fromJson("{\"cacheRenderDistance\":32,\"enabled\":\"treu\"}", LiteModKobby.class);
+            fail("invalid startup settings accepted");
+        } catch (com.google.gson.JsonParseException expected) {
+            assertEquals(16, mod.cacheRenderDistance);
+            assertTrue(mod.enabled);
+        }
+        assertSame(mod, loader.fromJson("{\"enabled\":false}", LiteModKobby.class));
+        assertFalse(mod.enabled);
+        assertTrue(loader.toJson(mod).contains("\"enabled\":false"));
+    }
 }

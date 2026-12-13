@@ -6,7 +6,12 @@ import com.mumfrey.liteloader.modconfig.ConfigPanel;
 import dev.froyln.kobby.config.KobbyConfigPanel;
 import com.mumfrey.liteloader.core.LiteLoader;
 import com.mumfrey.liteloader.modconfig.ExposableOptions;
+import com.mumfrey.liteloader.modconfig.AdvancedExposable;
 import com.google.gson.Gson;
+import com.google.gson.TypeAdapter;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonWriter;
+import java.io.IOException;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonParseException;
@@ -31,7 +36,7 @@ import dev.froyln.kobby.cache.RenderChunkLookup;
 import net.minecraft.entity.Entity;
 
 @ExposableOptions(filename = "bobby112.json")
-public class LiteModKobby implements Tickable, Configurable {
+public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
     public static final String VERSION = "@MOD_VERSION@";
     private static final Gson CONFIG_READER = new GsonBuilder()
             .excludeFieldsWithoutExposeAnnotation()
@@ -141,6 +146,39 @@ public class LiteModKobby implements Tickable, Configurable {
         cacheProfile = ChunkCache.configureProfile(value);
     }
 
+    @Override
+    public File getConfigFile(File file, File directory, String name) {
+        return file;
+    }
+
+    @Override
+    public void setupGsonSerialiser(GsonBuilder builder) {
+        builder.registerTypeAdapter(LiteModKobby.class, new TypeAdapter<LiteModKobby>() {
+            @Override
+            public LiteModKobby read(JsonReader reader) throws IOException {
+                LiteModKobby config = CONFIG_READER.fromJson(reader, LiteModKobby.class);
+                if (config != null) applyConfig(config);
+                return LiteModKobby.this;
+            }
+
+            @Override
+            public void write(JsonWriter writer, LiteModKobby value) throws IOException {
+                CONFIG_READER.toJson(value, LiteModKobby.class, writer);
+            }
+        });
+    }
+
+    private void applyConfig(LiteModKobby config) {
+        String profile = CacheProfile.normalize(config.cacheProfile);
+        enabled = config.enabled;
+        cacheRenderDistance = config.cacheRenderDistance;
+        fallbackEnabled = config.fallbackEnabled;
+        integratedServerDistance = config.integratedServerDistance;
+        tintCachedTerrain = config.tintCachedTerrain;
+        distantTerrainLod = config.distantTerrainLod;
+        setCacheProfile(profile);
+    }
+
     private void reloadConfig() {
         if (configFile == null || !configFile.isFile()) return;
         long modified = configFile.lastModified();
@@ -151,14 +189,7 @@ public class LiteModKobby implements Tickable, Configurable {
         try (FileReader reader = new FileReader(configFile)) {
             LiteModKobby config = CONFIG_READER.fromJson(reader, LiteModKobby.class);
             if (config != null) {
-                String profile = CacheProfile.normalize(config.cacheProfile);
-                enabled = config.enabled;
-                cacheRenderDistance = config.cacheRenderDistance;
-                fallbackEnabled = config.fallbackEnabled;
-                integratedServerDistance = config.integratedServerDistance;
-                tintCachedTerrain = config.tintCachedTerrain;
-                distantTerrainLod = config.distantTerrainLod;
-                setCacheProfile(profile);
+                applyConfig(config);
             }
         } catch (Exception e) {
             System.err.println("[Kobby] Could not reload config: " + e.getMessage());
