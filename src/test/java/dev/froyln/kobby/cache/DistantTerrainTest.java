@@ -80,4 +80,15 @@ public class DistantTerrainTest {
             DistantTerrain.clearFar();
         }
     }
+
+    @Test public void farSamplingFindsTerrainBeyondAnEmptyCenter() {
+        Bootstrap.register();
+        Chunk chunk = new Chunk(null, 44, 0);
+        ExtendedBlockStorage section = new ExtendedBlockStorage(0, true);
+        chunk.getBlockStorageArray()[0] = section;
+        section.set(0, 3, 0, Blocks.STONE.getDefaultState());
+        assertEquals(4, DistantTerrain.sampleFar(chunk) >>> 24);
+        section.set(8, 1, 8, Blocks.STONE.getDefaultState());
+        assertEquals(2, DistantTerrain.sampleFar(chunk) >>> 24);
+    }
 }

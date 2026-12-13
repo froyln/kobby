@@ -218,7 +218,22 @@ public final class DistantTerrain {
 
     static long sampleFar(Chunk chunk) {
         ExtendedBlockStorage[] sections = chunk.getBlockStorageArray();
-        return sample(sections, sections.length - 1, 8, 8);
+        int top = sections.length - 1;
+        while (top >= 0 && (sections[top] == null || sections[top].isEmpty())) top--;
+        if (top < 0) return 0;
+        long center = sample(sections, top, 8, 8);
+        if (center != 0) return center;
+        for (int radius = 1; radius <= 8; radius++) {
+            for (int i = 0; i < 8 * radius; i++) {
+                long point = ChunkStorage.ringPosition(8, 8, radius, i);
+                int x = ChunkCache.chunkX(point);
+                int z = ChunkCache.chunkZ(point);
+                if (x >= 16 || z >= 16) continue;
+                long value = sample(sections, top, x, z);
+                if (value != 0) return value;
+            }
+        }
+        return 0;
     }
 
     private static long sample(ExtendedBlockStorage[] sections, int top, int x, int z) {
