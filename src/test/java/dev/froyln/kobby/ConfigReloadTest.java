@@ -84,4 +84,10 @@ public class ConfigReloadTest {
         assertEquals("", mod.cacheProfile);
         assertTrue(mod.enabled);
     }
+
+    @Test public void rejectsDuplicateKeys() throws Exception {
+        reload("{\"enabled\":true,\"enabled\":false,\"cacheRenderDistance\":32}", 1000);
+        assertTrue(mod.enabled);
+        assertEquals(16, mod.cacheRenderDistance);
+    }
 }

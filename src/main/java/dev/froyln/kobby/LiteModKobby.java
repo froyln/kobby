@@ -179,7 +179,15 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
     }
 
     private static LiteModKobby readConfig(JsonReader reader) throws IOException {
-        JsonObject values = new JsonParser().parse(reader).getAsJsonObject();
+        JsonObject values = new JsonObject();
+        JsonParser parser = new JsonParser();
+        reader.beginObject();
+        while (reader.hasNext()) {
+            String name = reader.nextName();
+            if (values.has(name)) throw new JsonParseException("Duplicate setting " + name);
+            values.add(name, parser.parse(reader));
+        }
+        reader.endObject();
         for (String name : new String[]{"enabled", "cacheRenderDistance", "fallbackEnabled",
                 "integratedServerDistance", "tintCachedTerrain", "distantTerrainLod"}) {
             if (values.has(name) && values.get(name).isJsonNull()) {
