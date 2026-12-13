@@ -65,10 +65,11 @@ public class ChunkCacheTest {
     @Test
     public void boundsFailedLoadHistory() {
         Long2ObjectLinkedOpenHashMap<Long> failures = new Long2ObjectLinkedOpenHashMap<>();
-        for (int pos = 0; pos <= 256; pos++) {
+        for (int pos = 0; pos <= 4761; pos++) {
             ChunkCache.rememberFailedLoad(failures, pos, 100L);
         }
-        assertEquals(256, failures.size());
+        assertEquals(4761, failures.size());
+        assertFalse(ChunkCache.retryAllowed(failures, 1L, 101L));
         assertFalse(failures.containsKey(0L));
         assertTrue(failures.containsKey(256L));
     }

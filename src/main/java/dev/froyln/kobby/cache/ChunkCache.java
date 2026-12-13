@@ -23,7 +23,7 @@ import java.util.Map;
 
 public final class ChunkCache {
     private static final int MAX_CACHE_DISTANCE = 34;
-    private static final int MAX_FAILED_LOADS = 256;
+    private static final int MAX_FAILED_LOADS = (2 * MAX_CACHE_DISTANCE + 1) * (2 * MAX_CACHE_DISTANCE + 1);
     private static final long FAILED_LOAD_RETRY_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(2);
     private static final long MAX_DISK_BYTES = 2L * 1024 * 1024 * 1024;
     private static final Long2ObjectLinkedOpenHashMap<Chunk> CHUNKS = new Long2ObjectLinkedOpenHashMap<>();
@@ -356,6 +356,7 @@ public final class ChunkCache {
                 it.remove();
             }
         }
+        failedLoads.keySet().removeIf(pos -> !withinView(pos) || live.contains(pos));
         pendingLoads.keySet().removeIf(pos -> !withinView(pos) || live.contains(pos));
         return removed.toLongArray();
     }
