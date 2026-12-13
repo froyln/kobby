@@ -201,6 +201,14 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
                 || !values.getAsJsonPrimitive("cacheProfile").isString())) {
             throw new JsonParseException("Expected a profile name");
         }
+        for (String name : new String[]{"cacheRenderDistance", "integratedServerDistance"}) {
+            if (!values.has(name)) continue;
+            java.math.BigDecimal value = values.get(name).getAsBigDecimal();
+            if (value.compareTo(java.math.BigDecimal.valueOf(Integer.MIN_VALUE)) < 0
+                    || value.compareTo(java.math.BigDecimal.valueOf(Integer.MAX_VALUE)) > 0) {
+                throw new JsonParseException("Out of range " + name);
+            }
+        }
         return CONFIG_READER.fromJson(values, LiteModKobby.class);
     }
 

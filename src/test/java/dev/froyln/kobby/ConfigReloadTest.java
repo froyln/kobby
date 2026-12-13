@@ -101,4 +101,9 @@ public class ConfigReloadTest {
             assertTrue(mod.enabled);
         }
     }
+
+    @Test public void rejectsWrappedLiveDistance() throws Exception {
+        reload("{\"integratedServerDistance\":4294967299}", 1000);
+        assertEquals(0, mod.integratedServerDistance);
+    }
 }
