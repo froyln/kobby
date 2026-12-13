@@ -85,4 +85,11 @@ public class RenderChunkLookupTest {
             assertTrue(columns.contains(net.minecraft.util.math.ChunkPos.asLong(i + 1, i)));
         }
     }
+
+    @Test public void accessOrderCannotChangeBridgeMembership() {
+        long a = net.minecraft.util.math.ChunkPos.asLong(1, 3);
+        long b = net.minecraft.util.math.ChunkPos.asLong(8, 6);
+        assertEquals(RenderChunkLookup.connectedColumns(new long[]{a, b}, 0, 0, 32),
+                RenderChunkLookup.connectedColumns(new long[]{b, a}, 0, 0, 32));
+    }
 }

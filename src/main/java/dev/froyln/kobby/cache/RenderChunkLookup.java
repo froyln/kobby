@@ -55,13 +55,15 @@ public final class RenderChunkLookup {
             int dx = x - centerX;
             int dz = z - centerZ;
             int steps = Math.max(Math.abs(dx), Math.abs(dz));
-            for (int i = steps; columns.add(ChunkPos.asLong(x, z)) && i > 0; i--) {
+            columns.add(pos);
+            for (int i = steps; i > 0; i--) {
                 int nextX = centerX + Math.round((float) dx * (i - 1) / steps);
                 int nextZ = centerZ + Math.round((float) dz * (i - 1) / steps);
                 if (nextX != x && nextZ != z) {
                     columns.add(ChunkPos.asLong(nextX, z));
                     columns.add(ChunkPos.asLong(x, nextZ));
                 }
+                columns.add(ChunkPos.asLong(nextX, nextZ));
                 x = nextX;
                 z = nextZ;
             }
