@@ -1,0 +1,36 @@
+package dev.froyln.kobby;
+
+import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import static org.junit.Assert.*;
+
+public class ConfigReloadTest {
+    @Rule public final TemporaryFolder temporary = new TemporaryFolder();
+
+    private final LiteModKobby mod = new LiteModKobby();
+
+    private void reload(String json, long modified) throws Exception {
+        File file = new File(temporary.getRoot(), "bobby112.json");
+        Files.write(file.toPath(), json.getBytes(StandardCharsets.UTF_8));
+        assertTrue(file.setLastModified(modified));
+        Field path = LiteModKobby.class.getDeclaredField("configFile");
+        path.setAccessible(true);
+        path.set(mod, file);
+        Method reload = LiteModKobby.class.getDeclaredMethod("reloadConfig");
+        reload.setAccessible(true);
+        reload.invoke(mod);
+    }
+
+    @Test public void reloadsRestoredBackupWithOlderTimestamp() throws Exception {
+        reload("{\"enabled\":false}", 20000);
+        assertFalse(mod.enabled);
+        reload("{\"enabled\":true}", 10000);
+        assertTrue(mod.enabled);
+    }
+}

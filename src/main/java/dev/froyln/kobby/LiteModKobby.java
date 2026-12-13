@@ -55,7 +55,7 @@ public class LiteModKobby implements Tickable, Configurable {
     public boolean distantTerrainLod = false;
 
     private File configFile;
-    private long configModified;
+    private long configModified = Long.MIN_VALUE;
     private KeyBinding toggleKey;
 
     @Override
@@ -131,10 +131,12 @@ public class LiteModKobby implements Tickable, Configurable {
     }
 
     private void reloadConfig() {
-        if (configFile == null || !configFile.isFile() || configFile.lastModified() <= configModified) {
+        if (configFile == null || !configFile.isFile()) return;
+        long modified = configFile.lastModified();
+        if (modified == configModified) {
             return;
         }
-        configModified = configFile.lastModified();
+        configModified = modified;
         try (FileReader reader = new FileReader(configFile)) {
             LiteModKobby config = CONFIG_READER.fromJson(reader, LiteModKobby.class);
             if (config != null) {
