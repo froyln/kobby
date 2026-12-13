@@ -111,4 +111,11 @@ public class CacheRetentionTest {
         new CacheRetention(root, 1);
         assertTrue(file.exists());
     }
+
+    @Test public void onlyPrunesCanonicalIntegerDimensions() {
+        assertTrue(CacheRetention.canonicalInt("-1"));
+        assertTrue(CacheRetention.canonicalInt("0"));
+        assertFalse(CacheRetention.canonicalInt("9999999999999"));
+        assertFalse(CacheRetention.canonicalInt("-0"));
+    }
 }
