@@ -30,7 +30,7 @@ public class CacheProfileTest {
         }
         String supplementary = new String(Character.toChars(0x10400));
         StringBuilder name = new StringBuilder();
-        for (int i = 0; i < 32; i++) name.append(supplementary);
+        for (int i = 0; i < 64; i++) name.append(supplementary);
         assertTrue(CacheProfile.isValid(name.toString()));
         assertFalse(CacheProfile.isValid(name.toString() + supplementary));
         assertEquals("", CacheProfile.normalize(null));

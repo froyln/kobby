@@ -11,7 +11,7 @@ public final class CacheProfile {
     private String active;
 
     public static boolean isValid(String value) {
-        return value != null && value.length() <= 64 && NAME.matcher(value).matches();
+        return value != null && value.codePointCount(0, value.length()) <= 64 && NAME.matcher(value).matches();
     }
 
     public static String normalize(String value) {

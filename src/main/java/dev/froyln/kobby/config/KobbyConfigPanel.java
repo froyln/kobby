@@ -74,7 +74,7 @@ public final class KobbyConfigPanel extends AbstractConfigPanel {
         boolean focused = profile != null && profile.isFocused();
         // LiteLoader's text-field helper retains old fields when options are rebuilt.
         profile = new GuiTextField(9, mc.fontRenderer, 12, 146, width - 4, 18);
-        profile.setMaxStringLength(64);
+        profile.setMaxStringLength(128);
         profile.setValidator(CacheProfile::isValid);
         profile.setText(profileDraft);
         profile.setFocused(focused);
