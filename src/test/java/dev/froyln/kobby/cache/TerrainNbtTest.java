@@ -55,4 +55,18 @@ public class TerrainNbtTest {
             fail("malformed NBT was admitted");
         } catch (IOException expected) { assertNotNull(expected.getMessage()); }
     }
+
+    @Test public void rejectsVersionsThatWouldBeCoercedToZero() {
+        NBTTagCompound root = new NBTTagCompound();
+        NBTTagCompound level = new NBTTagCompound();
+        level.setInteger("xPos", 0);
+        level.setInteger("zPos", 0);
+        level.setIntArray("HeightMap", new int[256]);
+        level.setByteArray("Biomes", new byte[256]);
+        level.setTag("Sections", new NBTTagList());
+        root.setTag("Level", level);
+        assertTrue(TerrainNbt.sanitize(root, 0, 0));
+        root.setString("DataVersion", "4000");
+        assertFalse(TerrainNbt.sanitize(root, 0, 0));
+    }
 }

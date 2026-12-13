@@ -86,6 +86,7 @@ final class TerrainNbt {
     }
 
     static boolean sanitize(NBTTagCompound root, int x, int z) {
+        if (root.hasKey("DataVersion") && !root.hasKey("DataVersion", 3)) return false;
         if (root.getInteger("DataVersion") > 1343 || !root.hasKey("Level", 10)) return false;
         NBTTagCompound level = root.getCompoundTag("Level");
         if (!level.hasKey("xPos", 3) || !level.hasKey("zPos", 3)
