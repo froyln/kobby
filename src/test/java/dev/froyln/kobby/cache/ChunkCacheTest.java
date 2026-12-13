@@ -192,4 +192,15 @@ public class ChunkCacheTest {
         assertTrue(ChunkCache.beginLoad(null, 0, 0) != null);
         ChunkCache.liveLoaded(null, 0, 0);
     }
+
+    @Test public void disabledSessionCancelsQueuedReadsBeforeDiskAccess() {
+        ChunkCache.setEnabled(false);
+        ChunkCache.setEnabled(true);
+        ChunkCache.updateWindow(0, 0, 2, new LongOpenHashSet());
+        Object token = ChunkCache.beginLoad(null, 1, 0);
+        assertTrue(ChunkCache.requestCurrent(null, 1L, token));
+        ChunkCache.setEnabled(false);
+        ChunkCache.setEnabled(true);
+        assertFalse(ChunkCache.requestCurrent(null, 1L, token));
+    }
 }

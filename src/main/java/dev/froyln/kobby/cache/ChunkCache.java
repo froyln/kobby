@@ -309,6 +309,10 @@ public final class ChunkCache {
         return true;
     }
 
+    static synchronized boolean requestCurrent(WorldClient world, long key, Object token) {
+        return enabled && currentWorld == world && pendingLoads.get(key) == token;
+    }
+
     static synchronized void loadDeferred(WorldClient world, int x, int z, Object token) {
         long pos = ChunkPos.asLong(x, z);
         if (currentWorld == world && pendingLoads.get(pos) == token) {

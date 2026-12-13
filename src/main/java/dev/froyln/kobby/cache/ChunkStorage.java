@@ -215,6 +215,7 @@ final class ChunkStorage {
 
     private void readColumn(WorldClient world, int x, int z, Object token, boolean far, int generation) {
         long key = ChunkPos.asLong(x, z);
+        if (token != null && !ChunkCache.requestCurrent(world, key, token)) return;
         Chunk chunk = token == null ? ChunkCache.resident(world, key) : null;
         try {
             if (chunk == null) chunk = readSnapshot(world, x, z);
