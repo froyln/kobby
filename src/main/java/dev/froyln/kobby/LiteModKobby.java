@@ -78,6 +78,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
     private File configFile;
     private long configModified = Long.MIN_VALUE;
     private volatile String lastConfig;
+    private JsonObject extraSettings = new JsonObject();
     private int configTicks;
     private boolean configReadFailed;
     private KeyBinding toggleKey;
@@ -179,7 +180,9 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
 
             @Override
             public void write(JsonWriter writer, LiteModKobby value) throws IOException {
-                CONFIG_READER.toJson(value, LiteModKobby.class, writer);
+                JsonObject output = CONFIG_READER.toJsonTree(value).getAsJsonObject();
+                value.extraSettings.entrySet().forEach(entry -> output.add(entry.getKey(), entry.getValue()));
+                CONFIG_READER.toJson(output, writer);
                 lastConfig = null;
             }
         });
@@ -223,11 +226,14 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
         }
         LiteModKobby parsed = CONFIG_READER.fromJson(values, LiteModKobby.class);
         if (!values.has("cacheProfile")) parsed.cacheProfile = cacheProfile;
+        CONFIG_READER.toJsonTree(parsed).getAsJsonObject().entrySet().forEach(entry -> values.remove(entry.getKey()));
+        parsed.extraSettings = values;
         return parsed;
     }
 
     private void applyConfig(LiteModKobby config) {
         String profile = CacheProfile.normalize(config.cacheProfile);
+        extraSettings = config.extraSettings;
         enabled = config.enabled;
         cacheRenderDistance = config.cacheRenderDistance;
         fallbackEnabled = config.fallbackEnabled;

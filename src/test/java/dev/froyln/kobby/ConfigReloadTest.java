@@ -148,4 +148,11 @@ public class ConfigReloadTest {
             mod.setCacheProfile("");
         }
     }
+
+    @Test public void preservesUnknownFieldsWhenSaving() throws Exception {
+        reload("{\"future\":{\"option\":7}}", 1000);
+        com.google.gson.GsonBuilder builder = new com.google.gson.GsonBuilder();
+        mod.setupGsonSerialiser(builder);
+        assertTrue(builder.create().toJson(mod).contains("\"option\":7"));
+    }
 }
