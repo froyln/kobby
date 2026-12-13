@@ -75,4 +75,20 @@ public class ChunkStorageTest {
             throw new IllegalStateException(e);
         }
     }
+
+    @Test public void flushReportsQueueEvictionOnce() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger writes = new AtomicInteger();
+        ChunkStorage.enqueueSave("held", null, () -> { started.countDown(); await(release); });
+        try {
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+            for (int i = 0; i < 1025; i++) ChunkStorage.enqueueSave("queued-" + i, null, writes::incrementAndGet);
+        } finally {
+            release.countDown();
+        }
+        assertFalse(ChunkStorage.flush());
+        assertEquals(1024, writes.get());
+        assertTrue(ChunkStorage.flush());
+    }
 }

@@ -71,11 +71,14 @@ final class ChunkStorage {
     }
 
     static void enqueueSave(String key, Chunk chunk, Runnable task) {
-        if (PENDING_SAVES.offer(key, chunk, task) && !warnedSaveBacklog) {
-            warnedSaveBacklog = true;
-            System.err.println("[Kobby] Cache save backlog is full; the oldest pending chunk save was dropped.");
-        }
         synchronized (SAVE_LOCK) {
+            if (PENDING_SAVES.offer(key, chunk, task)) {
+                saveFailed = true;
+                if (!warnedSaveBacklog) {
+                    warnedSaveBacklog = true;
+                    System.err.println("[Kobby] Cache save backlog is full; the oldest pending chunk save was dropped.");
+                }
+            }
             if (!saveDrainScheduled) {
                 saveDrainScheduled = true;
                 SAVE_IO.execute(ChunkStorage::drainSaves);
