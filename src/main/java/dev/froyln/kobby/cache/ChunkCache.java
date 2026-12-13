@@ -404,7 +404,9 @@ public final class ChunkCache {
     }
 
     static synchronized boolean needsFar(WorldClient world, long key, int generation) {
-        return scanCurrent(world, generation) && withinFarView(key) && !DistantTerrain.hasFar(key);
+        Long failedAt = readRetries.get(key);
+        return scanCurrent(world, generation) && withinFarView(key) && !DistantTerrain.hasFar(key)
+                && (failedAt == null || System.nanoTime() - failedAt >= FAILED_LOAD_RETRY_NANOS);
     }
 
     static synchronized void farLoaded(WorldClient world, long key, int generation, long sample) {
