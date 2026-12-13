@@ -70,4 +70,12 @@ public class ConfigReloadTest {
         reload("{\"enabled\":true}", 1000);
         assertTrue(mod.enabled);
     }
+
+    @Test public void retriesAfterPartialWrite() throws Exception {
+        reload("{\"enabled\":false}", 1000);
+        reload("{", 2000);
+        assertFalse(mod.enabled);
+        reload("{\"enabled\":true}", 2000);
+        assertTrue(mod.enabled);
+    }
 }

@@ -78,6 +78,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
     private long configModified = Long.MIN_VALUE;
     private String lastConfig;
     private int configTicks;
+    private boolean configReadFailed;
     private KeyBinding toggleKey;
 
     @Override
@@ -114,7 +115,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
     @Override
     public void onTick(Minecraft client, float partialTicks, boolean inGame, boolean clock) {
         if (clock) {
-            if (++configTicks >= 20 || (configFile != null && configFile.lastModified() != configModified)) {
+            if (++configTicks >= 20 || (!configReadFailed && configFile != null && configFile.lastModified() != configModified)) {
                 configTicks = 0;
                 reloadConfig();
             }
@@ -205,9 +206,10 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
         try {
             if (configFile.length() > 1024 * 1024) throw new IOException("Config exceeds 1 MiB");
             String contents = new String(Files.readAllBytes(configFile.toPath()), Charset.defaultCharset());
-            if (modified == configModified && contents.equals(lastConfig)) return;
-            configModified = modified;
-            lastConfig = contents;
+            if (modified == configModified && contents.equals(lastConfig)) {
+                configReadFailed = false;
+                return;
+            }
             JsonReader reader = new JsonReader(new StringReader(contents));
             LiteModKobby config = readConfig(reader);
             if (reader.peek() != com.google.gson.stream.JsonToken.END_DOCUMENT) {
@@ -216,8 +218,12 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
             if (config != null) {
                 applyConfig(config);
             }
+            configModified = modified;
+            lastConfig = contents;
+            configReadFailed = false;
         } catch (Exception e) {
-            System.err.println("[Kobby] Could not reload config: " + e.getMessage());
+            if (!configReadFailed) System.err.println("[Kobby] Could not reload config: " + e.getMessage());
+            configReadFailed = true;
         }
     }
 
