@@ -268,6 +268,7 @@ public final class ChunkCache {
                 }
                 failedLoads.remove(pos);
                 readRetries.remove(pos);
+                if (withinFarView(pos)) DistantTerrain.putFar(pos, DistantTerrain.sampleFar(chunk));
                 chunk.markLoaded(false);
                 CHUNKS.putAndMoveToFirst(pos, chunk);
             }
@@ -281,6 +282,7 @@ public final class ChunkCache {
             pendingLoads.remove(pos);
             readRetries.remove(pos);
             if (!CHUNKS.containsKey(pos)) {
+                if (withinFarView(pos)) DistantTerrain.putFar(pos, 0);
                 rememberFailedLoad(failedLoads, pos, System.nanoTime());
             }
         }
@@ -405,12 +407,12 @@ public final class ChunkCache {
 
     static synchronized boolean needsFar(WorldClient world, long key, int generation) {
         Long failedAt = readRetries.get(key);
-        return scanCurrent(world, generation) && withinFarView(key) && !DistantTerrain.hasFar(key)
+        return scanCurrent(world, generation) && withinFarView(key) && !pendingLoads.containsKey(key) && !DistantTerrain.hasFar(key)
                 && (failedAt == null || System.nanoTime() - failedAt >= FAILED_LOAD_RETRY_NANOS);
     }
 
     static synchronized void farLoaded(WorldClient world, long key, int generation, long sample) {
-        if (scanCurrent(world, generation) && withinFarView(key) && !DistantTerrain.hasFar(key)) {
+        if (scanCurrent(world, generation) && withinFarView(key) && !pendingLoads.containsKey(key) && !DistantTerrain.hasFar(key)) {
             readRetries.remove(key);
             DistantTerrain.putFar(key, sample);
         }
