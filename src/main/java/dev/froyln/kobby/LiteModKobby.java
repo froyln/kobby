@@ -186,6 +186,10 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
                 throw new JsonParseException("Null setting " + name);
             }
         }
+        if (values.has("cacheProfile") && (!values.get("cacheProfile").isJsonPrimitive()
+                || !values.getAsJsonPrimitive("cacheProfile").isString())) {
+            throw new JsonParseException("Expected a profile name");
+        }
         return CONFIG_READER.fromJson(values, LiteModKobby.class);
     }
 

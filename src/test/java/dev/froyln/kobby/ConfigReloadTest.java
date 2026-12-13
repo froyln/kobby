@@ -78,4 +78,10 @@ public class ConfigReloadTest {
         reload("{\"enabled\":true}", 2000);
         assertTrue(mod.enabled);
     }
+
+    @Test public void rejectsNonStringProfiles() throws Exception {
+        reload("{\"cacheProfile\":123,\"enabled\":false}", 1000);
+        assertEquals("", mod.cacheProfile);
+        assertTrue(mod.enabled);
+    }
 }
