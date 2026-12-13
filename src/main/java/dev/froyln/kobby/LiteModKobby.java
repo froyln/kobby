@@ -81,6 +81,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
     private JsonObject extraSettings = new JsonObject();
     private int configTicks;
     private boolean configReadFailed;
+    private int lastTintLevel;
     private KeyBinding toggleKey;
 
     @Override
@@ -133,6 +134,9 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
             DistantTerrain.configure(distantTerrainLod);
             IntegratedServerDistance.configure(integratedServerDistance);
             boolean tintChanged = CachedTerrainTint.configure(tintCachedTerrain);
+            int tintLevel = CachedTerrainTint.sky(15, client.gameSettings.gammaSetting);
+            tintChanged |= enabled && tintCachedTerrain && tintLevel != lastTintLevel;
+            lastTintLevel = tintLevel;
             boolean fallbackChanged = ChunkCache.setFallbackEnabled(fallbackEnabled);
             boolean wasEnabled = ChunkCache.isEnabled();
             ChunkCache.setEnabled(enabled);
