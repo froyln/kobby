@@ -8,6 +8,8 @@ import com.mumfrey.liteloader.core.LiteLoader;
 import com.mumfrey.liteloader.modconfig.ExposableOptions;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonDeserializer;
+import com.google.gson.JsonParseException;
 import com.google.gson.annotations.Expose;
 
 import java.io.File;
@@ -31,7 +33,16 @@ import net.minecraft.entity.Entity;
 @ExposableOptions(filename = "bobby112.json")
 public class LiteModKobby implements Tickable, Configurable {
     public static final String VERSION = "@MOD_VERSION@";
-    private static final Gson CONFIG_READER = new GsonBuilder().excludeFieldsWithoutExposeAnnotation().create();
+    private static final Gson CONFIG_READER = new GsonBuilder()
+            .excludeFieldsWithoutExposeAnnotation()
+            .registerTypeAdapter(boolean.class, (JsonDeserializer<Boolean>) (json, type, context) -> {
+                if (json.isJsonPrimitive()) {
+                    String value = json.getAsString();
+                    if ("true".equalsIgnoreCase(value)) return true;
+                    if ("false".equalsIgnoreCase(value)) return false;
+                }
+                throw new JsonParseException("Expected true or false");
+            }).create();
 
     @Expose
     public boolean enabled = true;

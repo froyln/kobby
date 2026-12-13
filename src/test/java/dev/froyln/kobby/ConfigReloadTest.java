@@ -33,4 +33,10 @@ public class ConfigReloadTest {
         reload("{\"enabled\":true}", 10000);
         assertTrue(mod.enabled);
     }
+
+    @Test public void rejectsMistypedBooleanWithoutApplyingOtherSettings() throws Exception {
+        reload("{\"enabled\":\"treu\",\"cacheRenderDistance\":32}", 20000);
+        assertTrue(mod.enabled);
+        assertEquals(16, mod.cacheRenderDistance);
+    }
 }
