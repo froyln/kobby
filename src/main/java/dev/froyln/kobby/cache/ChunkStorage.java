@@ -57,7 +57,7 @@ final class ChunkStorage {
         if (!canRecord()) return;
         Runnable task = () -> {
             synchronized (REGION_IO_LOCK) {
-                if (retention == null || !retention.canSave()) {
+                if (retention == null || !retention.canSave() || !loader.safeRegion(chunk.x, chunk.z)) {
                     synchronized (SAVE_LOCK) {
                         saveFailed = true;
                     }
@@ -251,6 +251,7 @@ final class ChunkStorage {
 
     private Chunk readRecorded(WorldClient world, int x, int z) throws IOException {
         synchronized (REGION_IO_LOCK) {
+            if (!loader.safeRegion(x, z)) return null;
             Chunk pending = PENDING_SAVES.latest(saveKey(x, z));
             return pending == null ? (loader.isChunkGeneratedAt(x, z) ? loader.loadChunk(world, x, z) : null)
                     : ChunkCache.copySnapshot(world, pending);

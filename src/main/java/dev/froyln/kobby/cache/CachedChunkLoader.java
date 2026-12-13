@@ -54,7 +54,14 @@ class CachedChunkLoader extends AnvilChunkLoader {
         }
     }
 
+    boolean safeRegion(int x, int z) {
+        java.nio.file.Path region = directory.toPath().resolve("region");
+        return !java.nio.file.Files.isSymbolicLink(region)
+                && !java.nio.file.Files.isSymbolicLink(region.resolve("r." + (x >> 5) + "." + (z >> 5) + ".mca"));
+    }
+
     void writeVerified(ChunkPos pos, NBTTagCompound root) throws IOException {
+        if (!safeRegion(pos.x, pos.z)) throw new IOException("Linked cache region");
         synchronized (RegionFileCache.class) {
             try {
                 try (DataOutputStream out = RegionFileCache.getChunkOutputStream(directory, pos.x, pos.z)) {
@@ -98,6 +105,7 @@ class CachedChunkLoader extends AnvilChunkLoader {
 
     @Override
     public Chunk loadChunk(World world, int x, int z) throws IOException {
+        if (!safeRegion(x, z)) return null;
         try (DataInputStream input = RegionFileCache.getChunkInputStream(directory, x, z)) {
             return input == null ? null : decode(world, x, z, TerrainNbt.read(input));
         }

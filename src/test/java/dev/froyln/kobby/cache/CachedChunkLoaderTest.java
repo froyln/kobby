@@ -157,4 +157,16 @@ public class CachedChunkLoaderTest {
         ChunkStorage storage = new ChunkStorage(directory, new CacheRetention(directory, 10000000), null);
         assertNull(storage.readSnapshot(null, 0, 0));
     }
+
+    @Test public void linkedRegionFilesAreNotOpened() throws Exception {
+        java.io.File root = temporary.newFolder();
+        java.io.File dir = new java.io.File(root, "region");
+        assertTrue(dir.mkdir());
+        java.io.File source = temporary.newFile();
+        java.nio.file.Files.createSymbolicLink(dir.toPath().resolve("r.-1.0.mca"), source.toPath());
+        CachedChunkLoader loader = new CachedChunkLoader(root, new DataFixer(1343));
+        assertFalse(loader.safeRegion(-1, 0));
+        assertNull(loader.loadChunk(null, -1, 0));
+        assertEquals(0, source.length());
+    }
 }
