@@ -146,4 +146,15 @@ public class CachedChunkLoaderTest {
         }
     }
 
+
+    @Test public void invalidRecordedNbtIsAMissForFallback() throws Exception {
+        java.io.File directory = temporary.newFolder();
+        try (java.io.DataOutputStream out = net.minecraft.world.chunk.storage.RegionFileCache
+                .getChunkOutputStream(directory, 0, 0)) {
+            out.write(new byte[]{10, 0, 0, 0, 1});
+        }
+        net.minecraft.init.Bootstrap.register();
+        ChunkStorage storage = new ChunkStorage(directory, new CacheRetention(directory, 10000000), null);
+        assertNull(storage.readSnapshot(null, 0, 0));
+    }
 }

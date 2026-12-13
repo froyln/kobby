@@ -232,7 +232,12 @@ final class ChunkStorage {
     }
 
     Chunk readSnapshot(WorldClient world, int x, int z) throws IOException {
-        Chunk chunk = canRecord() ? readRecorded(world, x, z) : null;
+        Chunk chunk;
+        try {
+            chunk = canRecord() ? readRecorded(world, x, z) : null;
+        } catch (TerrainNbt.InvalidTerrain | java.util.zip.ZipException | java.io.EOFException corrupt) {
+            chunk = null;
+        }
         if (chunk == null && ChunkCache.isFallbackEnabled()) return fallback.load(world, x, z, loader);
         return chunk;
     }

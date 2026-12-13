@@ -14,15 +14,28 @@ final class TerrainNbt {
 
     private static final int MAX_BYTES = 16 * 1024 * 1024;
 
+    static final class InvalidTerrain extends IOException {
+        InvalidTerrain(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
     static NBTTagCompound read(DataInputStream input) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
         int count;
         while ((count = input.read(buffer)) != -1) {
-            if (bytes.size() + count > MAX_BYTES) throw new IOException("Terrain NBT exceeds the decoded byte limit");
+            if (bytes.size() + count > MAX_BYTES) throw new InvalidTerrain("Terrain NBT exceeds the decoded byte limit", null);
             bytes.write(buffer, 0, count);
         }
-        byte[] encoded = bytes.toByteArray();
+        try {
+            return parse(bytes.toByteArray());
+        } catch (IOException invalid) {
+            throw new InvalidTerrain(invalid.getMessage(), invalid);
+        }
+    }
+
+    private static NBTTagCompound parse(byte[] encoded) throws IOException {
         DataInputStream check = new DataInputStream(new ByteArrayInputStream(encoded));
         if (check.readUnsignedByte() != 10) throw new IOException("Terrain NBT root must be a compound");
         skipString(check);
