@@ -73,4 +73,12 @@ public class TerrainNbtTest {
     @Test public void rejectsBytesAfterRootCompound() throws Exception {
         reject(new byte[]{10, 0, 0, 0, 1});
     }
+
+    @Test public void acceptsMissingButNotNegativeVersions() {
+        NBTTagCompound root = FallbackWorldTest.terrain(0, 0);
+        root.removeTag("DataVersion");
+        assertTrue(TerrainNbt.sanitize(root, 0, 0));
+        root.setInteger("DataVersion", -1);
+        assertFalse(TerrainNbt.sanitize(root, 0, 0));
+    }
 }
