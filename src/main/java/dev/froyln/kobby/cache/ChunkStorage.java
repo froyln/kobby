@@ -171,6 +171,20 @@ final class ChunkStorage {
         }
     }
 
+    boolean retry(WorldClient world, long key, int generation) {
+        try {
+            IO.execute(() -> {
+                if (!ChunkCache.needsFar(world, key, generation)) return;
+                int x = ChunkCache.chunkX(key);
+                int z = ChunkCache.chunkZ(key);
+                readColumn(world, x, z, null, true, generation);
+            });
+            return true;
+        } catch (RejectedExecutionException full) {
+            return false;
+        }
+    }
+
     private void scanColumn(WorldClient world, int x, int z, int radius, int distance,
                             int outerDistance, int generation, LongSet live) {
         if (!ChunkCache.scanCurrent(world, generation)) return;
@@ -179,8 +193,19 @@ final class ChunkStorage {
         Object token = radius <= distance ? ChunkCache.beginLoad(world, x, z) : null;
         boolean far = radius > distance - 2 && radius <= outerDistance && ChunkCache.needsFar(world, key, generation);
         if (token == null && !far) return;
+        readColumn(world, x, z, token, far, generation);
+    }
+
+    private void readColumn(WorldClient world, int x, int z, Object token, boolean far, int generation) {
+        long key = ChunkPos.asLong(x, z);
         Chunk chunk = token == null ? ChunkCache.resident(world, key) : null;
-        if (chunk == null) chunk = readSnapshot(world, x, z);
+        try {
+            if (chunk == null) chunk = readSnapshot(world, x, z, far);
+        } catch (IOException | RuntimeException failure) {
+            if (token != null) ChunkCache.loadFailed(world, x, z, token);
+            if (far) ChunkCache.retryFar(world, key, generation);
+            return;
+        }
         if (token != null) publish(world, x, z, token, chunk);
         if (far) ChunkCache.farLoaded(world, key, generation, chunk == null ? 0 : DistantTerrain.sampleFar(chunk));
     }
@@ -189,7 +214,7 @@ final class ChunkStorage {
         return directory.getAbsolutePath() + '|' + x + '|' + z;
     }
 
-    private Chunk readSnapshot(WorldClient world, int x, int z) {
+    private Chunk readSnapshot(WorldClient world, int x, int z, boolean far) throws IOException {
         Chunk chunk = null;
         try {
             synchronized (REGION_IO_LOCK) {
@@ -198,12 +223,14 @@ final class ChunkStorage {
                         : ChunkCache.copySnapshot(world, pending);
             }
         } catch (IOException | RuntimeException e) {
+            if (far) throw e;
             e.printStackTrace();
         }
         if (chunk == null && ChunkCache.isFallbackEnabled()) {
             try {
                 chunk = fallback.load(world, x, z, loader);
             } catch (IOException | RuntimeException e) {
+                if (far) throw e;
                 e.printStackTrace();
             }
         }
@@ -211,7 +238,7 @@ final class ChunkStorage {
     }
 
     private void loadNow(WorldClient world, int x, int z, Object token) {
-        publish(world, x, z, token, readSnapshot(world, x, z));
+        readColumn(world, x, z, token, false, 0);
     }
 
     private static void publish(WorldClient world, int x, int z, Object token, Chunk chunk) {

@@ -33,6 +33,7 @@ public final class ChunkCache {
     private static CacheRetention retention;
     private static volatile boolean enabled = true;
     private static volatile boolean fallbackEnabled;
+    private static final Long2ObjectLinkedOpenHashMap<Long> readRetries = new Long2ObjectLinkedOpenHashMap<>();
     private static final Map<Long, Object> pendingLoads = new HashMap<>();
     private static final Long2ObjectLinkedOpenHashMap<Long> failedLoads = new Long2ObjectLinkedOpenHashMap<>();
     private static int scanGeneration;
@@ -166,6 +167,7 @@ public final class ChunkCache {
         synchronized (ChunkCache.class) {
             pendingLoads.remove(pos);
             failedLoads.remove(pos);
+            readRetries.remove(pos);
             if (withinFarView(pos)) DistantTerrain.putFar(pos, DistantTerrain.sampleFar(copy));
             if (withinView(pos)) {
                 CHUNKS.putAndMoveToFirst(pos, copy);
@@ -309,11 +311,18 @@ public final class ChunkCache {
         ChunkStorage currentStorage;
         int generation;
         synchronized (ChunkCache.class) {
-            if (!enabled || currentWorld != world || (centerX == lastScanX && centerZ == lastScanZ && distance == lastScanDistance
-                    && outerDistance == lastScanFarDistance)) {
+            if (!enabled || currentWorld != world) return;
+            if (centerX == lastScanX && centerZ == lastScanZ && distance == lastScanDistance
+                    && outerDistance == lastScanFarDistance) {
+                if (storage != null && !readRetries.isEmpty()) {
+                    long key = readRetries.firstLongKey();
+                    if (System.nanoTime() - readRetries.get(key) >= FAILED_LOAD_RETRY_NANOS
+                            && storage.retry(world, key, scanGeneration)) readRetries.remove(key);
+                }
                 return;
             }
             currentStorage = storage;
+            readRetries.clear();
             generation = ++scanGeneration;
             if (centerX != viewX || centerZ != viewZ || outerDistance != farDistance) {
                 DistantTerrain.pruneFar(centerX, centerZ, distance - 2, outerDistance);
@@ -366,12 +375,17 @@ public final class ChunkCache {
     }
 
     private static void clearFar() {
+        readRetries.clear();
         farDistance = 0;
         DistantTerrain.clearFar();
     }
 
     private static boolean withinFarView(long key) {
         return DistantTerrain.inOuterBand(key, viewX, viewZ, viewDistance - 2, farDistance);
+    }
+
+    static synchronized void retryFar(WorldClient world, long key, int generation) {
+        if (needsFar(world, key, generation)) readRetries.putAndMoveToLast(key, System.nanoTime());
     }
 
     static synchronized boolean needsFar(WorldClient world, long key, int generation) {
@@ -387,6 +401,7 @@ public final class ChunkCache {
             long pos = ChunkPos.asLong(x, z);
             CHUNKS.remove(pos);
             DistantTerrain.removeFar(pos);
+            readRetries.remove(pos);
             pendingLoads.remove(pos);
             failedLoads.remove(pos);
         }
