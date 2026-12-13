@@ -80,6 +80,9 @@ public final class ChunkCache {
     public static synchronized boolean setFallbackEnabled(boolean value) {
         if (fallbackEnabled == value) return false;
         fallbackEnabled = value;
+        if (currentWorld != null && (storage == null || !storage.canRecord())) {
+            storage = createStorage(currentWorld);
+        }
         CHUNKS.clear();
         clearFar();
         pendingLoads.clear();
@@ -145,14 +148,16 @@ public final class ChunkCache {
     }
 
     private static ChunkStorage createStorage(World world) {
-        File directory = world == null ? null : cacheDirectory(world);
-        ChunkStorage result = retention == null || !retention.isValid() || directory == null
-                || !retention.isSafeDirectory(directory) ? null : new ChunkStorage(directory, retention, new FallbackWorld(
-                        new File(Minecraft.getMinecraft().gameDir, "saves"), world.provider.getDimensionType().getId()));
-        if (world != null && result == null) {
-            System.err.println("[Kobby] Cache identity unavailable or path unsafe; disk caching is disabled for this world.");
+        if (world == null) return null;
+        File directory = cacheDirectory(world);
+        if (retention == null || !retention.isValid() || directory == null || !retention.isSafeDirectory(directory)) {
+            System.err.println("[Kobby] Cache identity unavailable or path unsafe; recording is disabled for this world.");
+            if (!fallbackEnabled) return null;
+            directory = null;
         }
-        return result;
+        FallbackWorld fallback = new FallbackWorld(new File(Minecraft.getMinecraft().gameDir, "saves"),
+                world.provider.getDimensionType().getId());
+        return new ChunkStorage(directory, retention, fallback);
     }
 
     public static void store(WorldClient world, Chunk source) {

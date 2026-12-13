@@ -48,7 +48,12 @@ final class ChunkStorage {
         this.loader = new CachedChunkLoader(directory, DataFixesManager.createFixer());
     }
 
+    boolean canRecord() {
+        return directory != null;
+    }
+
     void save(WorldClient world, Chunk chunk) {
+        if (!canRecord()) return;
         Runnable task = () -> {
             synchronized (REGION_IO_LOCK) {
                 if (retention == null || !retention.canSave()) {
@@ -227,14 +232,17 @@ final class ChunkStorage {
     }
 
     Chunk readSnapshot(WorldClient world, int x, int z) throws IOException {
-        Chunk chunk;
-        synchronized (REGION_IO_LOCK) {
-            Chunk pending = PENDING_SAVES.latest(saveKey(x, z));
-            chunk = pending == null ? (loader.isChunkGeneratedAt(x, z) ? loader.loadChunk(world, x, z) : null)
-                    : ChunkCache.copySnapshot(world, pending);
-        }
+        Chunk chunk = canRecord() ? readRecorded(world, x, z) : null;
         if (chunk == null && ChunkCache.isFallbackEnabled()) return fallback.load(world, x, z, loader);
         return chunk;
+    }
+
+    private Chunk readRecorded(WorldClient world, int x, int z) throws IOException {
+        synchronized (REGION_IO_LOCK) {
+            Chunk pending = PENDING_SAVES.latest(saveKey(x, z));
+            return pending == null ? (loader.isChunkGeneratedAt(x, z) ? loader.loadChunk(world, x, z) : null)
+                    : ChunkCache.copySnapshot(world, pending);
+        }
     }
 
     private static void publish(WorldClient world, int x, int z, Object token, Chunk chunk) {

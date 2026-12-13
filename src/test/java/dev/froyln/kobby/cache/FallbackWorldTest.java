@@ -120,4 +120,20 @@ public class FallbackWorldTest {
         }
         return file;
     }
+
+    @Test public void fallbackOnlyStorageNeverCreatesRecordedFiles() throws Exception {
+        net.minecraft.init.Bootstrap.register();
+        File saves = temporary.newFolder();
+        ChunkStorage storage = new ChunkStorage(null, null, new FallbackWorld(saves, 0));
+        assertFalse(storage.canRecord());
+        ChunkCache.setFallbackEnabled(true);
+        try {
+            assertNull(storage.readSnapshot(null, -1, 2));
+            storage.save(null, new net.minecraft.world.chunk.Chunk(null, -1, 2));
+            assertTrue(ChunkStorage.flush());
+            assertEquals(0, saves.list().length);
+        } finally {
+            ChunkCache.setFallbackEnabled(false);
+        }
+    }
 }
