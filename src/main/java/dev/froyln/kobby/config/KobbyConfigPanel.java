@@ -15,6 +15,13 @@ import org.lwjgl.input.Keyboard;
 
 public final class KobbyConfigPanel extends AbstractConfigPanel {
     private LiteModKobby mod;
+    private boolean initialEnabled;
+    private boolean initialFallback;
+    private boolean initialTint;
+    private boolean initialLod;
+    private int initialDistance;
+    private int initialServerDistance;
+    private String initialProfile;
     private boolean enabled;
     private boolean fallback;
     private boolean tint;
@@ -38,13 +45,13 @@ public final class KobbyConfigPanel extends AbstractConfigPanel {
     @Override
     protected void addOptions(ConfigPanelHost host) {
         mod = host.getMod();
-        enabled = mod.enabled;
-        fallback = mod.fallbackEnabled;
-        tint = mod.tintCachedTerrain;
-        lod = mod.distantTerrainLod;
-        distance = Math.max(2, Math.min(CacheRenderDistance.MAX_DISTANCE, mod.cacheRenderDistance));
-        profileDraft = mod.cacheProfile;
-        serverDistance = IntegratedServerDistance.normalize(mod.integratedServerDistance);
+        enabled = initialEnabled = mod.enabled;
+        fallback = initialFallback = mod.fallbackEnabled;
+        tint = initialTint = mod.tintCachedTerrain;
+        lod = initialLod = mod.distantTerrainLod;
+        distance = initialDistance = Math.max(2, Math.min(CacheRenderDistance.MAX_DISTANCE, mod.cacheRenderDistance));
+        profileDraft = initialProfile = mod.cacheProfile;
+        serverDistance = initialServerDistance = IntegratedServerDistance.normalize(mod.integratedServerDistance);
         buildControls(host);
     }
 
@@ -159,13 +166,18 @@ public final class KobbyConfigPanel extends AbstractConfigPanel {
     @Override
     public void onPanelHidden() {
         if (mod != null) {
-            mod.enabled = enabled;
-            mod.cacheRenderDistance = distance;
-            mod.fallbackEnabled = fallback;
-            mod.tintCachedTerrain = tint;
-            mod.distantTerrainLod = lod;
-            mod.integratedServerDistance = serverDistance;
-            mod.setCacheProfile(profile.getText());
+            String name = CacheProfile.normalize(profile.getText());
+            if (initialEnabled == enabled && initialDistance == distance && initialFallback == fallback
+                    && initialTint == tint && initialLod == lod && initialServerDistance == serverDistance
+                    && initialProfile.equals(name)) return;
+            mod.reloadConfig();
+            if (initialEnabled != enabled) mod.enabled = enabled;
+            if (initialDistance != distance) mod.cacheRenderDistance = distance;
+            if (initialFallback != fallback) mod.fallbackEnabled = fallback;
+            if (initialTint != tint) mod.tintCachedTerrain = tint;
+            if (initialLod != lod) mod.distantTerrainLod = lod;
+            if (initialServerDistance != serverDistance) mod.integratedServerDistance = serverDistance;
+            if (!initialProfile.equals(name)) mod.setCacheProfile(name);
             LiteLoader.getInstance().writeConfig(mod);
         }
     }

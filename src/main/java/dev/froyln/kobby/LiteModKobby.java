@@ -212,7 +212,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
         setCacheProfile(profile);
     }
 
-    private void reloadConfig() {
+    public void reloadConfig() {
         if (configFile == null || !configFile.isFile()) return;
         long modified = configFile.lastModified();
         try {
