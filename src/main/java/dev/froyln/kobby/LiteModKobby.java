@@ -9,6 +9,8 @@ import com.mumfrey.liteloader.modconfig.ExposableOptions;
 import com.mumfrey.liteloader.modconfig.AdvancedExposable;
 import com.google.gson.Gson;
 import com.google.gson.TypeAdapter;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
@@ -156,7 +158,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
         builder.registerTypeAdapter(LiteModKobby.class, new TypeAdapter<LiteModKobby>() {
             @Override
             public LiteModKobby read(JsonReader reader) throws IOException {
-                LiteModKobby config = CONFIG_READER.fromJson(reader, LiteModKobby.class);
+                LiteModKobby config = readConfig(reader);
                 if (config != null) applyConfig(config);
                 return LiteModKobby.this;
             }
@@ -166,6 +168,17 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
                 CONFIG_READER.toJson(value, LiteModKobby.class, writer);
             }
         });
+    }
+
+    private static LiteModKobby readConfig(JsonReader reader) throws IOException {
+        JsonObject values = new JsonParser().parse(reader).getAsJsonObject();
+        for (String name : new String[]{"enabled", "cacheRenderDistance", "fallbackEnabled",
+                "integratedServerDistance", "tintCachedTerrain", "distantTerrainLod"}) {
+            if (values.has(name) && values.get(name).isJsonNull()) {
+                throw new JsonParseException("Null setting " + name);
+            }
+        }
+        return CONFIG_READER.fromJson(values, LiteModKobby.class);
     }
 
     private void applyConfig(LiteModKobby config) {
@@ -186,8 +199,11 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
             return;
         }
         configModified = modified;
-        try (FileReader reader = new FileReader(configFile)) {
-            LiteModKobby config = CONFIG_READER.fromJson(reader, LiteModKobby.class);
+        try (JsonReader reader = new JsonReader(new FileReader(configFile))) {
+            LiteModKobby config = readConfig(reader);
+            if (reader.peek() != com.google.gson.stream.JsonToken.END_DOCUMENT) {
+                throw new JsonParseException("Trailing config data");
+            }
             if (config != null) {
                 applyConfig(config);
             }

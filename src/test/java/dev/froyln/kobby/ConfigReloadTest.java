@@ -55,4 +55,13 @@ public class ConfigReloadTest {
         assertFalse(mod.enabled);
         assertTrue(loader.toJson(mod).contains("\"enabled\":false"));
     }
+
+    @Test public void explicitNullDoesNotResetSettings() throws Exception {
+        reload("{\"enabled\":false}", 1000);
+        reload("{\"enabled\":null,\"fallbackEnabled\":true}", 2000);
+        assertFalse(mod.enabled);
+        assertFalse(mod.fallbackEnabled);
+        reload("{\"cacheRenderDistance\":null,\"fallbackEnabled\":true}", 3000);
+        assertFalse(mod.fallbackEnabled);
+    }
 }
