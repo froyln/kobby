@@ -90,4 +90,15 @@ public class ConfigReloadTest {
         assertTrue(mod.enabled);
         assertEquals(16, mod.cacheRenderDistance);
     }
+
+    @Test public void startupRejectsDataAfterTheObject() {
+        com.google.gson.GsonBuilder builder = new com.google.gson.GsonBuilder();
+        mod.setupGsonSerialiser(builder);
+        try {
+            builder.create().fromJson("{\"enabled\":false} garbage", LiteModKobby.class);
+            fail("trailing input accepted");
+        } catch (com.google.gson.JsonParseException expected) {
+            assertTrue(mod.enabled);
+        }
+    }
 }

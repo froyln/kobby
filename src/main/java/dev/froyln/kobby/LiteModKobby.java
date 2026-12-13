@@ -188,6 +188,9 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
             values.add(name, parser.parse(reader));
         }
         reader.endObject();
+        if (reader.peek() != com.google.gson.stream.JsonToken.END_DOCUMENT) {
+            throw new JsonParseException("Trailing config data");
+        }
         for (String name : new String[]{"enabled", "cacheRenderDistance", "fallbackEnabled",
                 "integratedServerDistance", "tintCachedTerrain", "distantTerrainLod"}) {
             if (values.has(name) && values.get(name).isJsonNull()) {
@@ -224,9 +227,6 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
             }
             JsonReader reader = new JsonReader(new StringReader(contents));
             LiteModKobby config = readConfig(reader);
-            if (reader.peek() != com.google.gson.stream.JsonToken.END_DOCUMENT) {
-                throw new JsonParseException("Trailing config data");
-            }
             if (config != null) {
                 applyConfig(config);
             }
