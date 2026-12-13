@@ -410,7 +410,10 @@ public final class ChunkCache {
     }
 
     static synchronized void farLoaded(WorldClient world, long key, int generation, long sample) {
-        if (needsFar(world, key, generation)) DistantTerrain.putFar(key, sample);
+        if (scanCurrent(world, generation) && withinFarView(key) && !DistantTerrain.hasFar(key)) {
+            readRetries.remove(key);
+            DistantTerrain.putFar(key, sample);
+        }
     }
 
     public static synchronized void liveLoaded(World world, int x, int z) {
