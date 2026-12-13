@@ -87,7 +87,7 @@ public final class DistantTerrain {
         if (snapshot == null) return false;
         synchronized (DistantTerrain.class) {
             Surface surface = world == currentWorld ? SURFACES.get(ChunkPos.asLong(snapshot.x, snapshot.z)) : null;
-            return surface != null && surface.source == snapshot;
+            return surface != null && surface.maxHeight > 0 && surface.source == snapshot;
         }
     }
 
@@ -224,7 +224,7 @@ public final class DistantTerrain {
         return neighborHeight == 0 ? Math.max(0, height - STEP) : neighborHeight;
     }
 
-    private static final class Surface {
+    static final class Surface {
         final Chunk source;
         final int[] heights = new int[CELLS * CELLS];
         final int[] colors = new int[CELLS * CELLS];
@@ -242,6 +242,19 @@ public final class DistantTerrain {
                     heights[index] = (int) (sample >>> 24);
                     colors[index] = (int) sample & 0xffffff;
                     maxHeight = Math.max(maxHeight, heights[index]);
+                }
+            }
+            if (maxHeight == 0 && top >= 0) {
+                for (int z = 0; z < 16; z++) {
+                    for (int x = 0; x < 16; x++) {
+                        int index = (z / STEP) * CELLS + x / STEP;
+                        long value = sample(sections, top, x, z);
+                        int height = (int) (value >>> 24);
+                        if (height <= heights[index]) continue;
+                        heights[index] = height;
+                        colors[index] = (int) value & 0xffffff;
+                        maxHeight = Math.max(maxHeight, height);
+                    }
                 }
             }
         }

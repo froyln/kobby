@@ -50,4 +50,13 @@ public class DistantTerrainTest {
         assertEquals(66, DistantTerrain.wallBottom(70, 0));
         assertEquals(0, DistantTerrain.wallBottom(2, 0));
     }
+
+    @Test public void sparseSurfaceSurvivesMissedSampleCenters() {
+        Bootstrap.register();
+        Chunk chunk = new Chunk(null, 14, 0);
+        ExtendedBlockStorage section = new ExtendedBlockStorage(0, true);
+        chunk.getBlockStorageArray()[0] = section;
+        section.set(0, 3, 0, Blocks.STONE.getDefaultState());
+        assertEquals(4, new DistantTerrain.Surface(chunk).maxHeight);
+    }
 }
