@@ -168,7 +168,7 @@ public final class KobbyConfigPanel extends AbstractConfigPanel {
             if (initialEnabled == enabled && initialDistance == distance && initialFallback == fallback
                     && initialTint == tint && initialLod == lod && initialServerDistance == serverDistance
                     && initialProfile.equals(name)) return;
-            mod.reloadConfig();
+            if (!mod.reloadConfig()) return;
             if (initialEnabled != enabled) mod.enabled = enabled;
             if (initialDistance != distance) mod.cacheRenderDistance = distance;
             if (initialFallback != fallback) mod.fallbackEnabled = fallback;

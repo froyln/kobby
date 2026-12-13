@@ -122,7 +122,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
                 reloadConfig();
             }
             while (toggleKey.isPressed()) {
-                if (inGame && client.currentScreen == null) {
+                if (inGame && client.currentScreen == null && reloadConfig()) {
                     enabled = !enabled;
                     LiteLoader.getInstance().writeConfig(this);
                     client.ingameGUI.setOverlayMessage("Kobby terrain cache: " + (enabled ? "enabled" : "disabled"), false);
@@ -243,15 +243,16 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
         setCacheProfile(profile);
     }
 
-    public void reloadConfig() {
-        if (configFile == null || !configFile.isFile()) return;
+    public boolean reloadConfig() {
+        if (configFile == null) return false;
+        if (!configFile.isFile()) return Files.notExists(configFile.toPath());
         long modified = configFile.lastModified();
         try {
             if (configFile.length() > MAX_CONFIG_BYTES) throw new IOException("Config exceeds 1 MiB");
             String contents = new String(Files.readAllBytes(configFile.toPath()), Charset.defaultCharset());
             if (modified == configModified && contents.equals(lastConfig)) {
                 configReadFailed = false;
-                return;
+                return true;
             }
             JsonReader reader = new JsonReader(new StringReader(contents));
             LiteModKobby config = readConfig(reader);
@@ -260,9 +261,11 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
             configModified = modified;
             lastConfig = contents;
             configReadFailed = false;
+            return true;
         } catch (Exception e) {
             if (!configReadFailed) System.err.println("[Kobby] Could not reload config: " + e.getMessage());
             configReadFailed = true;
+            return false;
         }
     }
 

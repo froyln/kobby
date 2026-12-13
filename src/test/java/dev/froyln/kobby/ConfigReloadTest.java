@@ -155,4 +155,11 @@ public class ConfigReloadTest {
         mod.setupGsonSerialiser(builder);
         assertTrue(builder.create().toJson(mod).contains("\"option\":7"));
     }
+
+    @Test public void malformedExternalFileBlocksLocalSavesUntilRepaired() throws Exception {
+        reload("{", 1000);
+        assertFalse(mod.reloadConfig());
+        reload("{}", 1000);
+        assertTrue(mod.reloadConfig());
+    }
 }
