@@ -36,6 +36,7 @@ final class ChunkStorage {
     private static boolean saveDrainScheduled;
     private static boolean saveFailed;
 
+    private long lastReadWarning;
     private final CachedChunkLoader loader;
     private final CacheRetention retention;
     private final File directory;
@@ -220,6 +221,11 @@ final class ChunkStorage {
         try {
             if (chunk == null) chunk = readSnapshot(world, x, z);
         } catch (IOException | RuntimeException failure) {
+            long now = System.nanoTime();
+            if (lastReadWarning == 0 || now - lastReadWarning >= TimeUnit.SECONDS.toNanos(30)) {
+                lastReadWarning = now;
+                System.err.println("[Kobby] Terrain read failed at " + x + "," + z + ": " + failure);
+            }
             if (token != null) ChunkCache.retryLoad(world, key, token);
             if (far) ChunkCache.retryFar(world, key, generation);
             return;

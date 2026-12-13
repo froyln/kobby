@@ -52,6 +52,8 @@ final class FallbackWorld {
                     ? new GZIPInputStream(compressed) : new InflaterInputStream(compressed))) {
                 NBTTagCompound rootTag = TerrainNbt.read(decoded);
                 return TerrainNbt.sanitize(rootTag, x, z) ? rootTag : null;
+            } catch (TerrainNbt.InvalidTerrain | java.util.zip.ZipException | java.io.EOFException corrupt) {
+                return null;
             }
         }
     }
