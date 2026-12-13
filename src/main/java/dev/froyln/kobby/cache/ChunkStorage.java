@@ -176,14 +176,13 @@ final class ChunkStorage {
         if (!ChunkCache.scanCurrent(world, generation)) return;
         long key = ChunkPos.asLong(x, z);
         if (live.contains(key)) return;
-        if (radius <= distance) {
-            Object token = ChunkCache.beginLoad(world, x, z);
-            if (token != null) loadNow(world, x, z, token);
-        }
-        if (radius > distance - 2 && radius <= outerDistance && ChunkCache.needsFar(world, key, generation)) {
-            Chunk chunk = readSnapshot(world, x, z);
-            ChunkCache.farLoaded(world, key, generation, chunk == null ? 0 : DistantTerrain.sampleFar(chunk));
-        }
+        Object token = radius <= distance ? ChunkCache.beginLoad(world, x, z) : null;
+        boolean far = radius > distance - 2 && radius <= outerDistance && ChunkCache.needsFar(world, key, generation);
+        if (token == null && !far) return;
+        Chunk chunk = token == null ? ChunkCache.resident(world, key) : null;
+        if (chunk == null) chunk = readSnapshot(world, x, z);
+        if (token != null) publish(world, x, z, token, chunk);
+        if (far) ChunkCache.farLoaded(world, key, generation, chunk == null ? 0 : DistantTerrain.sampleFar(chunk));
     }
 
     private String saveKey(int x, int z) {
@@ -212,7 +211,10 @@ final class ChunkStorage {
     }
 
     private void loadNow(WorldClient world, int x, int z, Object token) {
-        Chunk chunk = readSnapshot(world, x, z);
+        publish(world, x, z, token, readSnapshot(world, x, z));
+    }
+
+    private static void publish(WorldClient world, int x, int z, Object token, Chunk chunk) {
         if (chunk != null) {
             ChunkCache.loaded(world, x, z, chunk, token);
         } else {
