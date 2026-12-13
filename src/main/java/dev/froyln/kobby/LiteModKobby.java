@@ -181,6 +181,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
     private static LiteModKobby readConfig(JsonReader reader) throws IOException {
         JsonObject values = new JsonObject();
         JsonParser parser = new JsonParser();
+        reader.setLenient(false);
         reader.beginObject();
         while (reader.hasNext()) {
             String name = reader.nextName();

@@ -111,4 +111,9 @@ public class ConfigReloadTest {
         reload("{\"integratedServerDistance\":6.9}", 1000);
         assertEquals(0, mod.integratedServerDistance);
     }
+
+    @Test public void rejectsUnquotedNames() throws Exception {
+        reload("{enabled:false}", 1000);
+        assertTrue(mod.enabled);
+    }
 }
