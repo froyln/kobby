@@ -136,4 +136,16 @@ public class ConfigReloadTest {
         reload("{\"cacheRenderDistance\":\"64\"}", 1000);
         assertEquals(16, mod.cacheRenderDistance);
     }
+
+    @Test public void omittedProfileKeepsNamespaceUntilExplicitlyCleared() throws Exception {
+        try {
+            reload("{\"cacheProfile\":\"alpha\"}", 1000);
+            reload("{\"enabled\":false}", 2000);
+            assertEquals("alpha", mod.cacheProfile);
+            reload("{\"cacheProfile\":\"\"}", 3000);
+            assertEquals("", mod.cacheProfile);
+        } finally {
+            mod.setCacheProfile("");
+        }
+    }
 }

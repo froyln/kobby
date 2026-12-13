@@ -185,7 +185,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
         });
     }
 
-    private static LiteModKobby readConfig(JsonReader reader) throws IOException {
+    private LiteModKobby readConfig(JsonReader reader) throws IOException {
         JsonObject values = new JsonObject();
         TypeAdapter<JsonElement> parser = CONFIG_READER.getAdapter(JsonElement.class);
         reader.setLenient(false);
@@ -221,7 +221,9 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
                 throw new JsonParseException("Expected a 32-bit integer for " + name, invalid);
             }
         }
-        return CONFIG_READER.fromJson(values, LiteModKobby.class);
+        LiteModKobby parsed = CONFIG_READER.fromJson(values, LiteModKobby.class);
+        if (!values.has("cacheProfile")) parsed.cacheProfile = cacheProfile;
+        return parsed;
     }
 
     private void applyConfig(LiteModKobby config) {
