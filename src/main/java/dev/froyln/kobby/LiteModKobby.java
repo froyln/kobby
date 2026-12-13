@@ -10,7 +10,7 @@ import com.mumfrey.liteloader.modconfig.AdvancedExposable;
 import com.google.gson.Gson;
 import com.google.gson.TypeAdapter;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.google.gson.JsonElement;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
@@ -186,13 +186,13 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
 
     private static LiteModKobby readConfig(JsonReader reader) throws IOException {
         JsonObject values = new JsonObject();
-        JsonParser parser = new JsonParser();
+        TypeAdapter<JsonElement> parser = CONFIG_READER.getAdapter(JsonElement.class);
         reader.setLenient(false);
         reader.beginObject();
         while (reader.hasNext()) {
             String name = reader.nextName();
             if (values.has(name)) throw new JsonParseException("Duplicate setting " + name);
-            values.add(name, parser.parse(reader));
+            values.add(name, parser.read(reader));
         }
         reader.endObject();
         if (reader.peek() != com.google.gson.stream.JsonToken.END_DOCUMENT) {

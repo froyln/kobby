@@ -116,4 +116,9 @@ public class ConfigReloadTest {
         reload("{enabled:false}", 1000);
         assertTrue(mod.enabled);
     }
+
+    @Test public void rejectsBareProfile() throws Exception {
+        reload("{\"cacheProfile\":world}", 1000);
+        assertEquals("", mod.cacheProfile);
+    }
 }
