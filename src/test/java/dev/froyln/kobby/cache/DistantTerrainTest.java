@@ -59,4 +59,25 @@ public class DistantTerrainTest {
         section.set(0, 3, 0, Blocks.STONE.getDefaultState());
         assertEquals(4, new DistantTerrain.Surface(chunk).maxHeight);
     }
+
+    @Test public void farTilesPreserveNegativeEdgesMissesAndPruning() {
+        DistantTerrain.clearFar();
+        try {
+            for (int x = -17; x <= 16; x++) {
+                DistantTerrain.putFar(ChunkPos.asLong(x, -33), (long) (x + 18) << 24);
+            }
+            for (int x = -17; x <= 16; x++) assertEquals(x + 18, DistantTerrain.farHeight(x, -33));
+            long key = ChunkPos.asLong(-1, -33);
+            DistantTerrain.putFar(key, 0);
+            assertTrue(DistantTerrain.hasFar(key));
+            assertEquals(0, DistantTerrain.farHeight(-1, -33));
+            DistantTerrain.pruneFar(0, 0, 32, 33);
+            assertEquals(34, DistantTerrain.farHeight(16, -33));
+            DistantTerrain.pruneFar(0, 0, 32, 0);
+            assertFalse(DistantTerrain.hasFar(key));
+            assertEquals(0, DistantTerrain.farHeight(16, -33));
+        } finally {
+            DistantTerrain.clearFar();
+        }
+    }
 }

@@ -29,7 +29,7 @@ public final class DistantTerrain {
     private static final int STEP = 16 / CELLS;
     private static final int BUILDS_PER_TICK = 8;
     private static final Long2ObjectOpenHashMap<Surface> SURFACES = new Long2ObjectOpenHashMap<>();
-    private static final Map<Long, Long> FAR = new ConcurrentHashMap<>();
+    private static final Map<Long, Map<Long, Long>> FAR = new ConcurrentHashMap<>();
     private static final LongOpenHashSet FAR_MISSES = new LongOpenHashSet();
     private static volatile boolean enabled;
     private static WorldClient currentWorld;
@@ -50,7 +50,10 @@ public final class DistantTerrain {
     }
 
     static void pruneFar(int centerX, int centerZ, int near, int far) {
-        FAR.keySet().removeIf(key -> !inOuterBand(key, centerX, centerZ, near, far));
+        for (Map<Long, Long> tile : FAR.values()) {
+            tile.keySet().removeIf(key -> !inOuterBand(key, centerX, centerZ, near, far));
+        }
+        FAR.values().removeIf(Map::isEmpty);
         FAR_MISSES.removeIf(key -> !inOuterBand(key, centerX, centerZ, near, far));
     }
 
@@ -59,22 +62,32 @@ public final class DistantTerrain {
                 && ChunkCache.withinDistance(key, centerX, centerZ, far);
     }
 
+    private static long tileKey(long key) {
+        return ChunkPos.asLong(ChunkCache.chunkX(key) >> 4, ChunkCache.chunkZ(key) >> 4);
+    }
+
     static boolean hasFar(long key) {
-        return FAR.containsKey(key) || FAR_MISSES.contains(key);
+        Map<Long, Long> tile = FAR.get(tileKey(key));
+        return (tile != null && tile.containsKey(key)) || FAR_MISSES.contains(key);
     }
 
     static void removeFar(long key) {
-        FAR.remove(key);
+        long id = tileKey(key);
+        Map<Long, Long> tile = FAR.get(id);
+        if (tile != null) {
+            tile.remove(key);
+            if (tile.isEmpty()) FAR.remove(id);
+        }
         FAR_MISSES.remove(key);
     }
 
     static void putFar(long key, long sample) {
         if (sample == 0) {
-            FAR.remove(key);
+            removeFar(key);
             FAR_MISSES.add(key);
         } else {
             FAR_MISSES.remove(key);
-            FAR.put(key, sample);
+            FAR.computeIfAbsent(tileKey(key), id -> new ConcurrentHashMap<>()).put(key, sample);
         }
     }
 
@@ -168,7 +181,17 @@ public final class DistantTerrain {
     }
 
     private static void drawFar(BufferBuilder buffer, Frustum frustum, float light) {
-        for (Map.Entry<Long, Long> entry : FAR.entrySet()) {
+        for (Map.Entry<Long, Map<Long, Long>> tile : FAR.entrySet()) {
+            int x = ChunkCache.chunkX(tile.getKey()) << 8;
+            int z = ChunkCache.chunkZ(tile.getKey()) << 8;
+            if (frustum.isBoxInFrustum(x, 0, z, x + 256, 256, z + 256)) {
+                drawTile(buffer, frustum, light, tile.getValue());
+            }
+        }
+    }
+
+    private static void drawTile(BufferBuilder buffer, Frustum frustum, float light, Map<Long, Long> tile) {
+        for (Map.Entry<Long, Long> entry : tile.entrySet()) {
             int x = ChunkCache.chunkX(entry.getKey());
             int z = ChunkCache.chunkZ(entry.getKey());
             int x0 = x << 4;
@@ -186,8 +209,10 @@ public final class DistantTerrain {
         }
     }
 
-    private static int farHeight(int x, int z) {
-        Long sample = FAR.get(ChunkPos.asLong(x, z));
+    static int farHeight(int x, int z) {
+        long key = ChunkPos.asLong(x, z);
+        Map<Long, Long> tile = FAR.get(tileKey(key));
+        Long sample = tile == null ? null : tile.get(key);
         return sample == null ? 0 : (int) (sample >>> 24);
     }
 
