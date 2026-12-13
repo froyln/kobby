@@ -118,4 +118,10 @@ public class CacheRetentionTest {
         assertFalse(CacheRetention.canonicalInt("9999999999999"));
         assertFalse(CacheRetention.canonicalInt("-0"));
     }
+
+    @Test public void onlyPrunesCanonicalRegionCoordinates() {
+        assertTrue(CacheRetention.regionName("r.-1.0.mca"));
+        assertFalse(CacheRetention.regionName("r.0001.-00.mca"));
+        assertFalse(CacheRetention.regionName("r.0.0.mca."));
+    }
 }

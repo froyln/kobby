@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 final class CacheRetention {
-    private static final Pattern REGION_FILE = Pattern.compile("r\\.-?\\d+\\.-?\\d+\\.mca");
     private static final Pattern PROFILE = Pattern.compile("[0-9a-f]{64}");
     private static final long WRITE_HEADROOM = 2L * 1024 * 1024;
 
@@ -91,6 +90,12 @@ final class CacheRetention {
         }
     }
 
+    static boolean regionName(String name) {
+        String[] parts = name.split("\\.", -1);
+        return parts.length == 4 && "r".equals(parts[0]) && "mca".equals(parts[3])
+                && canonicalInt(parts[1]) && canonicalInt(parts[2]);
+    }
+
     private static long prune(File root, long maxBytes) throws IOException {
         List<Region> regions = new ArrayList<>();
         Path rootPath = root.toPath();
@@ -105,7 +110,7 @@ final class CacheRetention {
                             && PROFILE.matcher(relative.getName(0).toString()).matches()
                             && canonicalInt(relative.getName(1).toString())
                             && "region".equals(relative.getName(2).toString())
-                            && REGION_FILE.matcher(file.getFileName().toString()).matches()) {
+                            && regionName(file.getFileName().toString())) {
                         regions.add(new Region(file.toFile(), attributes.size(), attributes.lastModifiedTime().toMillis()));
                     }
                     return FileVisitResult.CONTINUE;
