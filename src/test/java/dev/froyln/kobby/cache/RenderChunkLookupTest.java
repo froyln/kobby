@@ -74,4 +74,15 @@ public class RenderChunkLookupTest {
         protected void readEntityFromNBT(net.minecraft.nbt.NBTTagCompound tag) {}
         protected void writeEntityToNBT(net.minecraft.nbt.NBTTagCompound tag) {}
     }
+
+    @Test public void oppositeCornersUseConnectedDiagonalPaths() {
+        it.unimi.dsi.fastutil.longs.LongSet columns = RenderChunkLookup.connectedColumns(new long[]{
+                net.minecraft.util.math.ChunkPos.asLong(33, 33),
+                net.minecraft.util.math.ChunkPos.asLong(-33, -33)}, 0, 0, 33);
+        assertTrue(columns.size() < 200);
+        for (int i = -33; i < 33; i++) {
+            assertTrue(columns.contains(net.minecraft.util.math.ChunkPos.asLong(i, i)));
+            assertTrue(columns.contains(net.minecraft.util.math.ChunkPos.asLong(i + 1, i)));
+        }
+    }
 }

@@ -48,18 +48,22 @@ public final class RenderChunkLookup {
     public static LongSet connectedColumns(long[] cached, int centerX, int centerZ, int distance) {
         LongSet columns = new LongOpenHashSet();
         distance = Math.max(0, Math.min(33, distance));
-        int minX = centerX, maxX = centerX, minZ = centerZ, maxZ = centerZ;
         for (long pos : cached) {
             if (!ChunkCache.withinDistance(pos, centerX, centerZ, distance)) continue;
-            columns.add(pos);
-            minX = Math.min(minX, ChunkCache.chunkX(pos));
-            maxX = Math.max(maxX, ChunkCache.chunkX(pos));
-            minZ = Math.min(minZ, ChunkCache.chunkZ(pos));
-            maxZ = Math.max(maxZ, ChunkCache.chunkZ(pos));
-        }
-        if (!columns.isEmpty()) {
-            for (long x = minX; x <= maxX; x++) {
-                for (long z = minZ; z <= maxZ; z++) columns.add(ChunkPos.asLong((int) x, (int) z));
+            int x = ChunkCache.chunkX(pos);
+            int z = ChunkCache.chunkZ(pos);
+            int dx = x - centerX;
+            int dz = z - centerZ;
+            int steps = Math.max(Math.abs(dx), Math.abs(dz));
+            for (int i = steps; columns.add(ChunkPos.asLong(x, z)) && i > 0; i--) {
+                int nextX = centerX + Math.round((float) dx * (i - 1) / steps);
+                int nextZ = centerZ + Math.round((float) dz * (i - 1) / steps);
+                if (nextX != x && nextZ != z) {
+                    columns.add(ChunkPos.asLong(nextX, z));
+                    columns.add(ChunkPos.asLong(x, nextZ));
+                }
+                x = nextX;
+                z = nextZ;
             }
         }
         return columns;
