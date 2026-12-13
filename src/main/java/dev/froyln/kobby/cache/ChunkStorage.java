@@ -174,10 +174,12 @@ final class ChunkStorage {
     boolean retry(WorldClient world, long key, int generation) {
         try {
             IO.execute(() -> {
-                if (!ChunkCache.needsFar(world, key, generation)) return;
+                if (!ChunkCache.scanCurrent(world, generation)) return;
                 int x = ChunkCache.chunkX(key);
                 int z = ChunkCache.chunkZ(key);
-                readColumn(world, x, z, null, true, generation);
+                Object token = ChunkCache.beginLoad(world, x, z);
+                boolean far = ChunkCache.needsFar(world, key, generation);
+                if (token != null || far) readColumn(world, x, z, token, far, generation);
             });
             return true;
         } catch (RejectedExecutionException full) {
@@ -200,9 +202,9 @@ final class ChunkStorage {
         long key = ChunkPos.asLong(x, z);
         Chunk chunk = token == null ? ChunkCache.resident(world, key) : null;
         try {
-            if (chunk == null) chunk = readSnapshot(world, x, z, far);
+            if (chunk == null) chunk = readSnapshot(world, x, z);
         } catch (IOException | RuntimeException failure) {
-            if (token != null) ChunkCache.loadFailed(world, x, z, token);
+            if (token != null) ChunkCache.retryLoad(world, key, token);
             if (far) ChunkCache.retryFar(world, key, generation);
             return;
         }
@@ -214,26 +216,14 @@ final class ChunkStorage {
         return directory.getAbsolutePath() + '|' + x + '|' + z;
     }
 
-    private Chunk readSnapshot(WorldClient world, int x, int z, boolean far) throws IOException {
-        Chunk chunk = null;
-        try {
-            synchronized (REGION_IO_LOCK) {
-                Chunk pending = PENDING_SAVES.latest(saveKey(x, z));
-                chunk = pending == null ? (loader.isChunkGeneratedAt(x, z) ? loader.loadChunk(world, x, z) : null)
-                        : ChunkCache.copySnapshot(world, pending);
-            }
-        } catch (IOException | RuntimeException e) {
-            if (far) throw e;
-            e.printStackTrace();
+    Chunk readSnapshot(WorldClient world, int x, int z) throws IOException {
+        Chunk chunk;
+        synchronized (REGION_IO_LOCK) {
+            Chunk pending = PENDING_SAVES.latest(saveKey(x, z));
+            chunk = pending == null ? (loader.isChunkGeneratedAt(x, z) ? loader.loadChunk(world, x, z) : null)
+                    : ChunkCache.copySnapshot(world, pending);
         }
-        if (chunk == null && ChunkCache.isFallbackEnabled()) {
-            try {
-                chunk = fallback.load(world, x, z, loader);
-            } catch (IOException | RuntimeException e) {
-                if (far) throw e;
-                e.printStackTrace();
-            }
-        }
+        if (chunk == null && ChunkCache.isFallbackEnabled()) return fallback.load(world, x, z, loader);
         return chunk;
     }
 

@@ -262,6 +262,7 @@ public final class ChunkCache {
                     return;
                 }
                 failedLoads.remove(pos);
+                readRetries.remove(pos);
                 chunk.markLoaded(false);
                 CHUNKS.putAndMoveToFirst(pos, chunk);
             }
@@ -273,6 +274,7 @@ public final class ChunkCache {
         long pos = ChunkPos.asLong(x, z);
         if (currentWorld == world && pendingLoads.get(pos) == token) {
             pendingLoads.remove(pos);
+            readRetries.remove(pos);
             if (!CHUNKS.containsKey(pos)) {
                 rememberFailedLoad(failedLoads, pos, System.nanoTime());
             }
@@ -322,7 +324,6 @@ public final class ChunkCache {
                 return;
             }
             currentStorage = storage;
-            readRetries.clear();
             generation = ++scanGeneration;
             if (centerX != viewX || centerZ != viewZ || outerDistance != farDistance) {
                 DistantTerrain.pruneFar(centerX, centerZ, distance - 2, outerDistance);
@@ -365,6 +366,7 @@ public final class ChunkCache {
                 it.remove();
             }
         }
+        readRetries.keySet().removeIf(pos -> (!withinView(pos) && !withinFarView(pos)) || live.contains(pos));
         failedLoads.keySet().removeIf(pos -> !withinView(pos) || live.contains(pos));
         pendingLoads.keySet().removeIf(pos -> !withinView(pos) || live.contains(pos));
         return removed.toLongArray();
@@ -382,6 +384,14 @@ public final class ChunkCache {
 
     private static boolean withinFarView(long key) {
         return DistantTerrain.inOuterBand(key, viewX, viewZ, viewDistance - 2, farDistance);
+    }
+
+    static synchronized void retryLoad(WorldClient world, long key, Object token) {
+        if (currentWorld == world && pendingLoads.remove(key, token)) {
+            long now = System.nanoTime();
+            rememberFailedLoad(failedLoads, key, now);
+            readRetries.putAndMoveToLast(key, now);
+        }
     }
 
     static synchronized void retryFar(WorldClient world, long key, int generation) {

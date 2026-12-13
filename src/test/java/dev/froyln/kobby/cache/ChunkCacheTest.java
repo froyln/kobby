@@ -178,4 +178,18 @@ public class ChunkCacheTest {
         assertEquals(0, ChunkCache.size(null));
         ChunkCache.setEnabled(true);
     }
+
+    @Test public void readErrorReleasesOnlyItsOwnRequestAndBacksOff() {
+        ChunkCache.setEnabled(false);
+        ChunkCache.setEnabled(true);
+        ChunkCache.updateWindow(0, 0, 4, new LongOpenHashSet());
+        Object token = ChunkCache.beginLoad(null, 0, 0);
+        assertTrue(token != null);
+        ChunkCache.retryLoad(null, 0L, new Object());
+        ChunkCache.retryLoad(null, 0L, token);
+        assertTrue(ChunkCache.beginLoad(null, 0, 0) == null);
+        ChunkCache.liveLoaded(null, 0, 0);
+        assertTrue(ChunkCache.beginLoad(null, 0, 0) != null);
+        ChunkCache.liveLoaded(null, 0, 0);
+    }
 }
