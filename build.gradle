@@ -81,3 +81,24 @@ task normalizeLitemod {
 }
 
 build.dependsOn normalizeLitemod
+
+// ForgeGradle 2 copies stale compressed sizes when recompressing dependency resources.
+tasks.withType(net.minecraftforge.gradle.tasks.RemapSources).all { remap ->
+    if (remap.name.startsWith('liteloaderDeobfCompileRemapDepSourcesTask')) {
+        remap.doFirst {
+            File normalized = new File(remap.temporaryDir, 'sources.jar')
+            new java.util.zip.ZipFile(remap.inJar).withCloseable { input ->
+                new java.util.zip.ZipOutputStream(new FileOutputStream(normalized)).withCloseable { output ->
+                    def seen = new HashSet<String>()
+                    input.entries().each { entry ->
+                        if (!seen.add(entry.name)) return
+                        output.putNextEntry(new java.util.zip.ZipEntry(entry.name))
+                        input.getInputStream(entry).withCloseable { output << it }
+                        output.closeEntry()
+                    }
+                }
+            }
+            remap.inJar = normalized
+        }
+    }
+}
