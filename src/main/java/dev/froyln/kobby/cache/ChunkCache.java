@@ -313,6 +313,7 @@ public final class ChunkCache {
         long pos = ChunkPos.asLong(x, z);
         if (currentWorld == world && pendingLoads.get(pos) == token) {
             pendingLoads.remove(pos);
+            readRetries.putAndMoveToLast(pos, System.nanoTime());
         }
     }
 
