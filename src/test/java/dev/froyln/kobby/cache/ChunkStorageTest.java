@@ -104,4 +104,16 @@ public class ChunkStorageTest {
             java.nio.file.Files.delete(root.toPath());
         }
     }
+
+    @Test public void scanBatchesCoverEachColumnExactlyOnceThroughRadius128() {
+        it.unimi.dsi.fastutil.longs.LongOpenHashSet visited = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+        for (int radius = 0; radius <= 128; radius++) {
+            for (int i = 0; i < Math.max(1, 8 * radius); i++) {
+                long key = ChunkStorage.ringPosition(-55, 12, radius, i);
+                assertTrue(ChunkCache.withinDistance(key, -55, 12, radius));
+                assertTrue(visited.add(key));
+            }
+            assertEquals((2 * radius + 1) * (2 * radius + 1), visited.size());
+        }
+    }
 }

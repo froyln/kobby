@@ -14,7 +14,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
@@ -137,54 +136,65 @@ final class ChunkStorage {
         }
     }
 
+    private static boolean submitRead(Runnable work) {
+        synchronized (IO) {
+            // Reserve the last slot for the running scan to yield its continuation.
+            if (IO.getQueue().remainingCapacity() <= 1) return false;
+            IO.execute(work);
+            return true;
+        }
+    }
+
     void load(WorldClient world, int x, int z, Object token) {
-        try {
-            IO.execute(() -> {
-                loadNow(world, x, z, token);
-            });
-        } catch (RejectedExecutionException full) {
+        if (!submitRead(() -> readColumn(world, x, z, token, false, 0))) {
             ChunkCache.loadDeferred(world, x, z, token);
         }
     }
 
-    boolean scan(WorldClient world, int centerX, int centerZ, int distance, int outerDistance, int generation, LongSet live) {
-        try {
-            IO.execute(() -> {
-                for (int radius = 0; radius <= Math.max(distance, outerDistance); radius++) {
-                    if (!ChunkCache.scanCurrent(world, generation)) return;
-                    for (int dx = -radius; dx <= radius; dx++) {
-                        int x = centerX + dx;
-                        if (Math.abs(dx) == radius) {
-                            for (int dz = -radius; dz <= radius; dz++) {
-                                scanColumn(world, x, centerZ + dz, radius, distance, outerDistance, generation, live);
-                            }
-                        } else {
-                            scanColumn(world, x, centerZ - radius, radius, distance, outerDistance, generation, live);
-                            scanColumn(world, x, centerZ + radius, radius, distance, outerDistance, generation, live);
-                        }
-                    }
-                }
-            });
-            return true;
-        } catch (RejectedExecutionException full) {
-            return false;
+    static long ringPosition(int centerX, int centerZ, int radius, int offset) {
+        if (radius == 0) return ChunkPos.asLong(centerX, centerZ);
+        int side = radius * 2;
+        int delta = offset % side - radius;
+        switch (offset / side) {
+            case 0: return ChunkPos.asLong(centerX + delta, centerZ - radius);
+            case 1: return ChunkPos.asLong(centerX + radius, centerZ + delta);
+            case 2: return ChunkPos.asLong(centerX - delta, centerZ + radius);
+            default: return ChunkPos.asLong(centerX - radius, centerZ - delta);
         }
     }
 
+    boolean scan(WorldClient world, int centerX, int centerZ, int distance, int outerDistance, int generation, LongSet live) {
+        return submitRead(new Runnable() {
+            private int radius;
+            private int offset;
+
+            @Override
+            public void run() {
+                int limit = Math.max(distance, outerDistance);
+                for (int i = 0; i < 64 && radius <= limit; i++) {
+                    if (!ChunkCache.scanCurrent(world, generation)) return;
+                    long key = ringPosition(centerX, centerZ, radius, offset);
+                    scanColumn(world, ChunkCache.chunkX(key), ChunkCache.chunkZ(key), radius, distance,
+                            outerDistance, generation, live);
+                    if (++offset >= 8 * radius) {
+                        offset = 0;
+                        radius++;
+                    }
+                }
+                if (radius <= limit) IO.execute(this);
+            }
+        });
+    }
+
     boolean retry(WorldClient world, long key, int generation) {
-        try {
-            IO.execute(() -> {
-                if (!ChunkCache.scanCurrent(world, generation)) return;
-                int x = ChunkCache.chunkX(key);
-                int z = ChunkCache.chunkZ(key);
-                Object token = ChunkCache.beginLoad(world, x, z);
-                boolean far = ChunkCache.needsFar(world, key, generation);
-                if (token != null || far) readColumn(world, x, z, token, far, generation);
-            });
-            return true;
-        } catch (RejectedExecutionException full) {
-            return false;
-        }
+        return submitRead(() -> {
+            if (!ChunkCache.scanCurrent(world, generation)) return;
+            int x = ChunkCache.chunkX(key);
+            int z = ChunkCache.chunkZ(key);
+            Object token = ChunkCache.beginLoad(world, x, z);
+            boolean far = ChunkCache.needsFar(world, key, generation);
+            if (token != null || far) readColumn(world, x, z, token, far, generation);
+        });
     }
 
     private void scanColumn(WorldClient world, int x, int z, int radius, int distance,
@@ -225,10 +235,6 @@ final class ChunkStorage {
         }
         if (chunk == null && ChunkCache.isFallbackEnabled()) return fallback.load(world, x, z, loader);
         return chunk;
-    }
-
-    private void loadNow(WorldClient world, int x, int z, Object token) {
-        readColumn(world, x, z, token, false, 0);
     }
 
     private static void publish(WorldClient world, int x, int z, Object token, Chunk chunk) {
