@@ -18,7 +18,7 @@ public class CacheRetentionTest {
     @Test
     public void prunesOldestRegionFilesAndStopsWritesAtBudget() throws Exception {
         File root = temporaryFolder.newFolder("cache");
-        File regionDirectory = new File(new File(new File(root, "profile"), "0"), "region");
+        File regionDirectory = new File(new File(new File(root, CacheProfile.directoryKey("test", "")), "0"), "region");
         assertTrue(regionDirectory.mkdirs());
         File oldRegion = new File(regionDirectory, "r.0.0.mca");
         File newRegion = new File(regionDirectory, "r.1.0.mca");
@@ -43,7 +43,7 @@ public class CacheRetentionTest {
     public void resumesSavingInsideHeadroomAndAtExactBudget() throws Exception {
         for (int oldMiB : new int[]{1, 2, 3}) {
             File root = temporaryFolder.newFolder("cache-" + oldMiB);
-            File regions = new File(root, "profile/0/region");
+            File regions = new File(root, CacheProfile.directoryKey("test", "") + "/0/region");
             assertTrue(regions.mkdirs());
             File oldRegion = new File(regions, "r.0.0.mca");
             File newRegion = new File(regions, "r.1.0.mca");
@@ -80,7 +80,7 @@ public class CacheRetentionTest {
     public void refusesCacheDirectoryThatEscapesThroughSymlink() throws Exception {
         File root = temporaryFolder.newFolder("cache");
         File outside = temporaryFolder.newFolder("outside");
-        File profile = new File(root, "profile");
+        File profile = new File(root, CacheProfile.directoryKey("test", ""));
         Files.createSymbolicLink(profile.toPath(), outside.toPath());
         CacheRetention retention = new CacheRetention(root, 1024L * 1024);
 
@@ -100,5 +100,15 @@ public class CacheRetentionTest {
         } finally {
             Files.setPosixFilePermissions(root.toPath(), original);
         }
+    }
+
+    @Test public void protectsUnrelatedRegionTrees() throws Exception {
+        File root = temporaryFolder.newFolder("v1");
+        File region = new File(root, "unrelated/region");
+        assertTrue(region.mkdirs());
+        File file = new File(region, "r.0.0.mca");
+        Files.write(file.toPath(), new byte[10]);
+        new CacheRetention(root, 1);
+        assertTrue(file.exists());
     }
 }

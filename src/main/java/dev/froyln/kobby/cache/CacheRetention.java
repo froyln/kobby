@@ -14,6 +14,8 @@ import java.util.regex.Pattern;
 
 final class CacheRetention {
     private static final Pattern REGION_FILE = Pattern.compile("r\\.-?\\d+\\.-?\\d+\\.mca");
+    private static final Pattern PROFILE = Pattern.compile("[0-9a-f]{64}");
+    private static final Pattern DIMENSION = Pattern.compile("0|-?[1-9][0-9]*");
     private static final long WRITE_HEADROOM = 2L * 1024 * 1024;
 
     private final File root;
@@ -91,7 +93,11 @@ final class CacheRetention {
         Files.walkFileTree(rootPath, new SimpleFileVisitor<Path>() {
                 @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
-                    if (attributes.isRegularFile() && "region".equals(file.getParent().getFileName().toString())
+                    Path relative = rootPath.relativize(file);
+                    if (attributes.isRegularFile() && relative.getNameCount() == 4
+                            && PROFILE.matcher(relative.getName(0).toString()).matches()
+                            && DIMENSION.matcher(relative.getName(1).toString()).matches()
+                            && "region".equals(relative.getName(2).toString())
                             && REGION_FILE.matcher(file.getFileName().toString()).matches()) {
                         regions.add(new Region(file.toFile(), attributes.size(), attributes.lastModifiedTime().toMillis()));
                     }
