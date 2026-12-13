@@ -69,4 +69,8 @@ public class TerrainNbtTest {
         root.setString("DataVersion", "4000");
         assertFalse(TerrainNbt.sanitize(root, 0, 0));
     }
+
+    @Test public void rejectsBytesAfterRootCompound() throws Exception {
+        reject(new byte[]{10, 0, 0, 0, 1});
+    }
 }

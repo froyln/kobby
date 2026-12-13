@@ -27,6 +27,7 @@ final class TerrainNbt {
         if (check.readUnsignedByte() != 10) throw new IOException("Terrain NBT root must be a compound");
         skipString(check);
         checkPayload(check, 10, 0);
+        if (check.available() != 0) throw new IOException("Trailing terrain NBT data");
         try {
             return CompressedStreamTools.read(new DataInputStream(new ByteArrayInputStream(encoded)), new NBTSizeTracker(MAX_BYTES));
         } catch (RuntimeException invalid) {
