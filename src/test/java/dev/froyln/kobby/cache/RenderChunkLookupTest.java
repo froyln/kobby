@@ -92,4 +92,15 @@ public class RenderChunkLookupTest {
         assertEquals(RenderChunkLookup.connectedColumns(new long[]{a, b}, 0, 0, 32),
                 RenderChunkLookup.connectedColumns(new long[]{b, a}, 0, 0, 32));
     }
+
+    @Test public void shallowSightLinesHaveAnUpperAndLowerBridge() {
+        for (int sign : new int[]{-1, 1}) {
+            long target = net.minecraft.util.math.ChunkPos.asLong(22, sign);
+            it.unimi.dsi.fastutil.longs.LongSet path = RenderChunkLookup.connectedColumns(new long[]{target}, 0, 0, 32);
+            for (int x = 1; x < 22; x++) {
+                assertTrue(path.contains(net.minecraft.util.math.ChunkPos.asLong(x, 0)));
+                assertTrue(path.contains(net.minecraft.util.math.ChunkPos.asLong(x, sign)));
+            }
+        }
+    }
 }

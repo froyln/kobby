@@ -63,6 +63,10 @@ public final class RenderChunkLookup {
                     columns.add(ChunkPos.asLong(nextX, z));
                     columns.add(ChunkPos.asLong(x, nextZ));
                 }
+                // Keep both sides of a sloped path reachable at the frustum edge.
+                int offX = Integer.signum(dx * (i - 1) - (nextX - centerX) * steps);
+                int offZ = Integer.signum(dz * (i - 1) - (nextZ - centerZ) * steps);
+                if (offX != 0 || offZ != 0) columns.add(ChunkPos.asLong(nextX + offX, nextZ + offZ));
                 columns.add(ChunkPos.asLong(nextX, nextZ));
                 x = nextX;
                 z = nextZ;
