@@ -131,4 +131,9 @@ public class ConfigReloadTest {
         reload("{\"enabled\":true}", 1000);
         assertTrue(mod.enabled);
     }
+
+    @Test public void rejectsQuotedDistance() throws Exception {
+        reload("{\"cacheRenderDistance\":\"64\"}", 1000);
+        assertEquals(16, mod.cacheRenderDistance);
+    }
 }

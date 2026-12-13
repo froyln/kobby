@@ -212,6 +212,9 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
         }
         for (String name : new String[]{"cacheRenderDistance", "integratedServerDistance"}) {
             if (!values.has(name)) continue;
+            if (!values.get(name).isJsonPrimitive() || !values.getAsJsonPrimitive(name).isNumber()) {
+                throw new JsonParseException("Expected a number for " + name);
+            }
             try {
                 values.addProperty(name, values.get(name).getAsBigDecimal().intValueExact());
             } catch (ArithmeticException | NumberFormatException invalid) {
