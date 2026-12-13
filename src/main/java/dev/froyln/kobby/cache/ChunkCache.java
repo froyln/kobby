@@ -122,7 +122,7 @@ public final class ChunkCache {
 
     public static void flushPendingSaves() {
         if (!ChunkStorage.flush()) {
-            System.err.println("[Kobby] Some terrain snapshots could not be saved after retries.");
+            System.err.println("[Kobby] Some terrain snapshots were skipped, dropped or could not be saved.");
         }
     }
 

@@ -53,6 +53,9 @@ final class ChunkStorage {
         Runnable task = () -> {
             synchronized (REGION_IO_LOCK) {
                 if (retention == null || !retention.canSave()) {
+                    synchronized (SAVE_LOCK) {
+                        saveFailed = true;
+                    }
                     return;
                 }
                 File region = new File(new File(directory, "region"),

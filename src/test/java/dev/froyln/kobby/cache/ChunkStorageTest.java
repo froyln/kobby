@@ -91,4 +91,17 @@ public class ChunkStorageTest {
         assertEquals(1024, writes.get());
         assertTrue(ChunkStorage.flush());
     }
+
+    @Test public void flushReportsSkippedWritesAtDiskLimit() throws Exception {
+        net.minecraft.init.Bootstrap.register();
+        java.io.File root = java.nio.file.Files.createTempDirectory("kobby-limit").toFile();
+        try {
+            ChunkStorage storage = new ChunkStorage(root, new CacheRetention(root, 1), null);
+            storage.save(null, new net.minecraft.world.chunk.Chunk(null, 0, 0));
+            assertFalse(ChunkStorage.flush());
+            assertTrue(ChunkStorage.flush());
+        } finally {
+            java.nio.file.Files.delete(root.toPath());
+        }
+    }
 }
