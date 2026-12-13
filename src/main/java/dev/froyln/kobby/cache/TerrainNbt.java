@@ -107,6 +107,12 @@ final class TerrainNbt {
                 || level.getInteger("xPos") != x || level.getInteger("zPos") != z
                 || !validHeightMap(level) || !level.hasKey("Sections", 9)
                 || !level.hasKey("Biomes", 7) || level.getByteArray("Biomes").length != 256) return false;
+        if (net.minecraft.init.Bootstrap.isRegistered()) {
+            for (byte biome : level.getByteArray("Biomes")) {
+                int id = biome & 255;
+                if (id != 255 && net.minecraft.world.biome.Biome.getBiome(id) == null) return false;
+            }
+        }
         NBTTagList sections = (NBTTagList) level.getTag("Sections");
         if (sections.tagCount() > 16 || (sections.tagCount() > 0 && sections.getTagType() != 10)) return false;
         boolean[] seen = new boolean[16];

@@ -81,4 +81,14 @@ public class TerrainNbtTest {
         root.setInteger("DataVersion", -1);
         assertFalse(TerrainNbt.sanitize(root, 0, 0));
     }
+
+    @Test public void acceptsUnknownBiomeSentinelAndRejectsUnregisteredIds() {
+        net.minecraft.init.Bootstrap.register();
+        NBTTagCompound root = FallbackWorldTest.terrain(0, 0);
+        byte[] biomes = root.getCompoundTag("Level").getByteArray("Biomes");
+        biomes[0] = (byte) 255;
+        assertTrue(TerrainNbt.sanitize(root, 0, 0));
+        biomes[0] = (byte) 254;
+        assertFalse(TerrainNbt.sanitize(root, 0, 0));
+    }
 }
