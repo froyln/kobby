@@ -77,7 +77,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
     private static final int MAX_CONFIG_BYTES = 1024 * 1024;
     private File configFile;
     private long configModified = Long.MIN_VALUE;
-    private String lastConfig;
+    private volatile String lastConfig;
     private int configTicks;
     private boolean configReadFailed;
     private KeyBinding toggleKey;
@@ -180,6 +180,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
             @Override
             public void write(JsonWriter writer, LiteModKobby value) throws IOException {
                 CONFIG_READER.toJson(value, LiteModKobby.class, writer);
+                lastConfig = null;
             }
         });
     }

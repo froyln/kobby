@@ -121,4 +121,14 @@ public class ConfigReloadTest {
         reload("{\"cacheProfile\":world}", 1000);
         assertEquals("", mod.cacheProfile);
     }
+
+    @Test public void restoreBeforeNextPollWinsOverLocalWrite() throws Exception {
+        reload("{\"enabled\":true}", 1000);
+        mod.enabled = false;
+        com.google.gson.GsonBuilder builder = new com.google.gson.GsonBuilder();
+        mod.setupGsonSerialiser(builder);
+        builder.create().toJson(mod);
+        reload("{\"enabled\":true}", 1000);
+        assertTrue(mod.enabled);
+    }
 }
