@@ -20,7 +20,9 @@ import com.google.gson.JsonParseException;
 import com.google.gson.annotations.Expose;
 
 import java.io.File;
-import java.io.FileReader;
+import java.io.StringReader;
+import java.nio.charset.Charset;
+import java.nio.file.Files;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -74,6 +76,8 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
 
     private File configFile;
     private long configModified = Long.MIN_VALUE;
+    private String lastConfig;
+    private int configTicks;
     private KeyBinding toggleKey;
 
     @Override
@@ -110,7 +114,10 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
     @Override
     public void onTick(Minecraft client, float partialTicks, boolean inGame, boolean clock) {
         if (clock) {
-            reloadConfig();
+            if (++configTicks >= 20 || (configFile != null && configFile.lastModified() != configModified)) {
+                configTicks = 0;
+                reloadConfig();
+            }
             while (toggleKey.isPressed()) {
                 if (inGame && client.currentScreen == null) {
                     enabled = !enabled;
@@ -195,11 +202,13 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
     private void reloadConfig() {
         if (configFile == null || !configFile.isFile()) return;
         long modified = configFile.lastModified();
-        if (modified == configModified) {
-            return;
-        }
-        configModified = modified;
-        try (JsonReader reader = new JsonReader(new FileReader(configFile))) {
+        try {
+            if (configFile.length() > 1024 * 1024) throw new IOException("Config exceeds 1 MiB");
+            String contents = new String(Files.readAllBytes(configFile.toPath()), Charset.defaultCharset());
+            if (modified == configModified && contents.equals(lastConfig)) return;
+            configModified = modified;
+            lastConfig = contents;
+            JsonReader reader = new JsonReader(new StringReader(contents));
             LiteModKobby config = readConfig(reader);
             if (reader.peek() != com.google.gson.stream.JsonToken.END_DOCUMENT) {
                 throw new JsonParseException("Trailing config data");

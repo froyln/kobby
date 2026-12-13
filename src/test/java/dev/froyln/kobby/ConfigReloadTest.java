@@ -64,4 +64,10 @@ public class ConfigReloadTest {
         reload("{\"cacheRenderDistance\":null,\"fallbackEnabled\":true}", 3000);
         assertFalse(mod.fallbackEnabled);
     }
+
+    @Test public void detectsEditsWithUnchangedTimestamp() throws Exception {
+        reload("{\"enabled\":false}", 1000);
+        reload("{\"enabled\":true}", 1000);
+        assertTrue(mod.enabled);
+    }
 }
