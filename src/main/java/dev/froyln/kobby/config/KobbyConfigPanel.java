@@ -80,9 +80,7 @@ public final class KobbyConfigPanel extends AbstractConfigPanel {
         addLabel(8, 10, 126, width, 12, 0xFFFFFF, "Cache profile (next connection)");
         boolean focused = profile != null && profile.isFocused();
         // LiteLoader's text-field helper retains old fields when options are rebuilt.
-        profile = new GuiTextField(9, mc.fontRenderer, 12, 146, width - 4, 18);
-        profile.setMaxStringLength(128);
-        profile.setValidator(CacheProfile::isValid);
+        profile = new ProfileField(mc.fontRenderer, width - 4);
         profile.setText(profileDraft);
         profile.setFocused(focused);
         addLabel(10, 10, 178, width, 12, 0xFFFFFF, "Singleplayer live distance");
@@ -179,6 +177,33 @@ public final class KobbyConfigPanel extends AbstractConfigPanel {
             if (initialServerDistance != serverDistance) mod.integratedServerDistance = serverDistance;
             if (!initialProfile.equals(name)) mod.setCacheProfile(name);
             LiteLoader.getInstance().writeConfig(mod);
+        }
+    }
+
+    static final class ProfileField extends GuiTextField {
+        ProfileField(net.minecraft.client.gui.FontRenderer font, int width) {
+            super(9, font, 12, 146, width, 18);
+            setMaxStringLength(128);
+            setValidator(CacheProfile::isValid);
+        }
+
+        @Override
+        public void deleteFromCursor(int amount) {
+            int cursor = getCursorPosition();
+            if (cursor == getSelectionEnd() && Math.abs(amount) == 1) {
+                if (amount < 0 && cursor > 0) amount = -Character.charCount(getText().codePointBefore(cursor));
+                if (amount > 0 && cursor < getText().length()) amount = Character.charCount(getText().codePointAt(cursor));
+            }
+            super.deleteFromCursor(amount);
+        }
+
+        @Override
+        public void moveCursorBy(int amount) {
+            int pos = getSelectionEnd();
+            if (Math.abs(amount) == 1 && pos + amount >= 0 && pos + amount <= getText().length()) {
+                amount = getText().offsetByCodePoints(pos, amount) - pos;
+            }
+            super.moveCursorBy(amount);
         }
     }
 }
