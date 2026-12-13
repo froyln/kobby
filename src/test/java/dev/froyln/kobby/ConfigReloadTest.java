@@ -106,4 +106,9 @@ public class ConfigReloadTest {
         reload("{\"integratedServerDistance\":4294967299}", 1000);
         assertEquals(0, mod.integratedServerDistance);
     }
+
+    @Test public void rejectsFractionalDistance() throws Exception {
+        reload("{\"integratedServerDistance\":6.9}", 1000);
+        assertEquals(0, mod.integratedServerDistance);
+    }
 }

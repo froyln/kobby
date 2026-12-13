@@ -203,10 +203,10 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
         }
         for (String name : new String[]{"cacheRenderDistance", "integratedServerDistance"}) {
             if (!values.has(name)) continue;
-            java.math.BigDecimal value = values.get(name).getAsBigDecimal();
-            if (value.compareTo(java.math.BigDecimal.valueOf(Integer.MIN_VALUE)) < 0
-                    || value.compareTo(java.math.BigDecimal.valueOf(Integer.MAX_VALUE)) > 0) {
-                throw new JsonParseException("Out of range " + name);
+            try {
+                values.addProperty(name, values.get(name).getAsBigDecimal().intValueExact());
+            } catch (ArithmeticException | NumberFormatException invalid) {
+                throw new JsonParseException("Expected a 32-bit integer for " + name, invalid);
             }
         }
         return CONFIG_READER.fromJson(values, LiteModKobby.class);
