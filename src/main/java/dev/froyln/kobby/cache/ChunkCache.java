@@ -41,6 +41,7 @@ public final class ChunkCache {
     private static int lastScanZ = Integer.MIN_VALUE;
     private static int lastScanDistance = Integer.MIN_VALUE;
     private static int lastScanFarDistance;
+    private static final LongSet liveFar = new LongOpenHashSet();
     private static int farDistance;
     private static int viewX;
     private static int viewZ;
@@ -173,6 +174,7 @@ public final class ChunkCache {
             pendingLoads.remove(pos);
             failedLoads.remove(pos);
             readRetries.remove(pos);
+            liveFar.remove(pos);
             if (withinFarView(pos)) DistantTerrain.putFar(pos, DistantTerrain.sampleFar(copy));
             if (withinView(pos)) {
                 CHUNKS.putAndMoveToFirst(pos, copy);
@@ -373,6 +375,7 @@ public final class ChunkCache {
                 it.remove();
             }
         }
+        liveFar.removeIf(pos -> !withinFarView(pos));
         readRetries.keySet().removeIf(pos -> (!withinView(pos) && !withinFarView(pos)) || live.contains(pos));
         failedLoads.keySet().removeIf(pos -> !withinView(pos) || live.contains(pos));
         pendingLoads.keySet().removeIf(pos -> !withinView(pos) || live.contains(pos));
@@ -385,6 +388,7 @@ public final class ChunkCache {
 
     private static void clearFar() {
         readRetries.clear();
+        liveFar.clear();
         farDistance = 0;
         DistantTerrain.clearFar();
     }
@@ -407,12 +411,14 @@ public final class ChunkCache {
 
     static synchronized boolean needsFar(WorldClient world, long key, int generation) {
         Long failedAt = readRetries.get(key);
-        return scanCurrent(world, generation) && withinFarView(key) && !pendingLoads.containsKey(key) && !DistantTerrain.hasFar(key)
+        return scanCurrent(world, generation) && withinFarView(key) && !liveFar.contains(key)
+                && !pendingLoads.containsKey(key) && !DistantTerrain.hasFar(key)
                 && (failedAt == null || System.nanoTime() - failedAt >= FAILED_LOAD_RETRY_NANOS);
     }
 
     static synchronized void farLoaded(WorldClient world, long key, int generation, long sample) {
-        if (scanCurrent(world, generation) && withinFarView(key) && !pendingLoads.containsKey(key) && !DistantTerrain.hasFar(key)) {
+        if (scanCurrent(world, generation) && withinFarView(key) && !liveFar.contains(key)
+                && !pendingLoads.containsKey(key) && !DistantTerrain.hasFar(key)) {
             readRetries.remove(key);
             DistantTerrain.putFar(key, sample);
         }
@@ -422,6 +428,7 @@ public final class ChunkCache {
         if (currentWorld == world) {
             long pos = ChunkPos.asLong(x, z);
             CHUNKS.remove(pos);
+            if (withinFarView(pos)) liveFar.add(pos);
             DistantTerrain.removeFar(pos);
             readRetries.remove(pos);
             pendingLoads.remove(pos);
