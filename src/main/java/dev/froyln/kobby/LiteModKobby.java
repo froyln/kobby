@@ -74,6 +74,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
     @Expose
     public boolean distantTerrainLod = false;
 
+    private static final int MAX_CONFIG_BYTES = 1024 * 1024;
     private File configFile;
     private long configModified = Long.MIN_VALUE;
     private String lastConfig;
@@ -158,6 +159,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
 
     @Override
     public File getConfigFile(File file, File directory, String name) {
+        configFile = file;
         return file;
     }
 
@@ -166,6 +168,10 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
         builder.registerTypeAdapter(LiteModKobby.class, new TypeAdapter<LiteModKobby>() {
             @Override
             public LiteModKobby read(JsonReader reader) throws IOException {
+                if (configFile != null && configFile.length() > MAX_CONFIG_BYTES) {
+                    reader.skipValue();
+                    return LiteModKobby.this;
+                }
                 LiteModKobby config = readConfig(reader);
                 if (config != null) applyConfig(config);
                 return LiteModKobby.this;
@@ -192,6 +198,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
         if (reader.peek() != com.google.gson.stream.JsonToken.END_DOCUMENT) {
             throw new JsonParseException("Trailing config data");
         }
+        if (values.toString().getBytes(Charset.defaultCharset()).length > MAX_CONFIG_BYTES) return null;
         for (String name : new String[]{"enabled", "cacheRenderDistance", "fallbackEnabled",
                 "integratedServerDistance", "tintCachedTerrain", "distantTerrainLod"}) {
             if (values.has(name) && values.get(name).isJsonNull()) {
@@ -228,7 +235,7 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
         if (configFile == null || !configFile.isFile()) return;
         long modified = configFile.lastModified();
         try {
-            if (configFile.length() > 1024 * 1024) throw new IOException("Config exceeds 1 MiB");
+            if (configFile.length() > MAX_CONFIG_BYTES) throw new IOException("Config exceeds 1 MiB");
             String contents = new String(Files.readAllBytes(configFile.toPath()), Charset.defaultCharset());
             if (modified == configModified && contents.equals(lastConfig)) {
                 configReadFailed = false;
@@ -236,9 +243,8 @@ public class LiteModKobby implements Tickable, Configurable, AdvancedExposable {
             }
             JsonReader reader = new JsonReader(new StringReader(contents));
             LiteModKobby config = readConfig(reader);
-            if (config != null) {
-                applyConfig(config);
-            }
+            if (config == null) throw new IOException("Config exceeds 1 MiB");
+            applyConfig(config);
             configModified = modified;
             lastConfig = contents;
             configReadFailed = false;
