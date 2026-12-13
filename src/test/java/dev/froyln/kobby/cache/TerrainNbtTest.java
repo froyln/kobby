@@ -91,4 +91,19 @@ public class TerrainNbtTest {
         biomes[0] = (byte) 254;
         assertFalse(TerrainNbt.sanitize(root, 0, 0));
     }
+
+    @Test public void rejectsRepeatedVersionTags() throws Exception {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (DataOutputStream out = new DataOutputStream(bytes)) {
+            out.writeByte(10);
+            out.writeUTF("");
+            for (int value : new int[]{4000, 1343}) {
+                out.writeByte(3);
+                out.writeUTF("DataVersion");
+                out.writeInt(value);
+            }
+            out.writeByte(0);
+        }
+        reject(bytes.toByteArray());
+    }
 }

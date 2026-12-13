@@ -66,8 +66,11 @@ final class TerrainNbt {
                 break;
             case 10:
                 int child;
+                java.util.Set<String> names = new java.util.HashSet<>();
                 while ((child = input.readUnsignedByte()) != 0) {
-                    skipString(input);
+                    if (names.size() >= 65536 || !names.add(input.readUTF())) {
+                        throw new IOException("Duplicate or excessive terrain compound keys");
+                    }
                     checkPayload(input, child, depth + 1);
                 }
                 break;
