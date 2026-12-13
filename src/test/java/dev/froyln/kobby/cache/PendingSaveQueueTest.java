@@ -110,4 +110,22 @@ public class PendingSaveQueueTest {
         catch (IllegalStateException expected) { assertEquals(3, attempts.get()); }
         assertNull(queue.latest("bad"));
     }
+
+    @Test public void replacementDuringBackoffCancelsOldAttempt() throws Exception {
+        PendingSaveQueue<Integer> queue = new PendingSaveQueue<>(2);
+        AtomicInteger attempts = new AtomicInteger();
+        queue.offer("chunk", 1, () -> {
+            if (attempts.incrementAndGet() == 1) throw new IllegalStateException("retry");
+        });
+        Thread writer = new Thread(queue.poll());
+        writer.start();
+        long deadline = System.nanoTime() + 2_000_000_000L;
+        while (writer.getState() != Thread.State.TIMED_WAITING && writer.isAlive()
+                && System.nanoTime() < deadline) Thread.yield();
+        queue.offer("chunk", 2, () -> {});
+        writer.join(3000);
+        assertFalse(writer.isAlive());
+        assertEquals(1, attempts.get());
+        assertEquals(Integer.valueOf(2), queue.latest("chunk"));
+    }
 }

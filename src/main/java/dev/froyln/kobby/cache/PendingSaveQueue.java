@@ -59,6 +59,9 @@ final class PendingSaveQueue<T> {
                         }
                         try {
                             Thread.sleep(100L * attempt);
+                            synchronized (PendingSaveQueue.this) {
+                                if (latest.get(key) != entry) return;
+                            }
                         } catch (InterruptedException interrupted) {
                             Thread.currentThread().interrupt();
                             throw failure;
