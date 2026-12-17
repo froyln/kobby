@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer", remap = false)
 public abstract class SodiumWorldRendererMixin {
-    @Redirect(method = {"updateChunks", "initRenderer"}, remap = false, at = @At(value = "FIELD",
+    @Redirect(method = {"updateChunks*", "initRenderer"}, remap = false, at = @At(value = "FIELD",
             target = "Lnet/minecraft/client/settings/GameSettings;renderDistanceChunks:I", remap = true))
     private int kobby$terrainDistance(GameSettings settings) {
         return CacheRenderDistance.get(settings.renderDistanceChunks);
@@ -50,7 +50,7 @@ public abstract class SodiumWorldRendererMixin {
         }
     }
 
-    @Inject(method = "updateChunks", at = @At("HEAD"))
+    @Inject(method = "updateChunks*", at = @At("HEAD"))
     private void kobby$syncCachedColumns(CallbackInfo ci) {
         SodiumWorldRendererAccessors self = (SodiumWorldRendererAccessors) this;
         WorldClient world = self.kobby$world();
